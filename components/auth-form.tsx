@@ -273,7 +273,7 @@ export function AuthForm({ mode }: AuthFormProps) {
 
       <div className="mx-auto flex w-full max-w-[1180px] flex-col">
         <header className="flex items-center justify-between gap-4">
-          <BrandMark />
+          {/* <BrandMark /> */}
           <Link
             href="/"
             className="inline-flex items-center gap-2 rounded-lg px-2 py-2 text-[13px] font-semibold text-[#5b6478] transition-colors outline-none hover:text-[#0f172a] focus-visible:ring-3 focus-visible:ring-[#5b3df2]/30"
