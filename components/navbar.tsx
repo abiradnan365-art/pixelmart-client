@@ -1,9 +1,17 @@
 "use client"
 
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
-import { Menu, X, Zap } from "lucide-react"
+import {
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  X,
+  Zap,
+} from "lucide-react"
 
+import { authClient } from "@/lib/auth-client"
 import { cn } from "@/lib/utils"
 
 type NavLink = {
@@ -17,6 +25,239 @@ const primaryLinks: readonly NavLink[] = [
   { label: "Explore Products", href: "#explore" },
   { label: "Become a Seller", href: "#sell" },
 ]
+
+const accountRoles = {
+  buyer: { label: "Buyer", dashboardHref: "/dashboard/buyer" },
+  seller: { label: "Seller", dashboardHref: "/dashboard/seller" },
+  admin: { label: "Admin", dashboardHref: "/dashboard/admin" },
+} as const
+
+type AccountRole = keyof typeof accountRoles
+
+type AccountUser = {
+  name?: string | null
+  image?: string | null
+  role?: string | null
+}
+
+function resolveAccountRole(role?: string | null): AccountRole {
+  const normalizedRole = role?.trim().toLowerCase()
+
+  if (normalizedRole === "seller" || normalizedRole === "admin") {
+    return normalizedRole
+  }
+
+  return "buyer"
+}
+
+function AuthActionsSkeleton({ mobile = false }: { mobile?: boolean }) {
+  if (mobile) {
+    return (
+      <div
+        role="status"
+        aria-label="Loading account"
+        className="flex items-center gap-3"
+      >
+        <span
+          aria-hidden="true"
+          className="h-11 flex-1 animate-pulse rounded-xl bg-[#edf0f7] motion-reduce:animate-none"
+        />
+        <span
+          aria-hidden="true"
+          className="h-11 flex-1 animate-pulse rounded-xl bg-[#e8e5ff] motion-reduce:animate-none"
+        />
+      </div>
+    )
+  }
+
+  return (
+    <div role="status" aria-label="Loading account" className="flex items-center gap-3">
+      <span
+        aria-hidden="true"
+        className="h-9 w-[52px] animate-pulse rounded-full bg-[#edf0f7] motion-reduce:animate-none"
+      />
+      <span
+        aria-hidden="true"
+        className="h-9 w-[86px] animate-pulse rounded-[11px] bg-[#e8e5ff] motion-reduce:animate-none"
+      />
+    </div>
+  )
+}
+
+function DashboardButton({
+  role,
+  mobile = false,
+  onClick,
+}: {
+  role: AccountRole
+  mobile?: boolean
+  onClick?: () => void
+}) {
+  const config = accountRoles[role]
+
+  return (
+    <Link
+      href={config.dashboardHref}
+      onClick={onClick}
+      className={cn(
+        "inline-flex shrink-0 items-center justify-center rounded-full bg-[#0d1526] font-bold tracking-[-0.01em] whitespace-nowrap text-white shadow-[0_10px_20px_-12px_rgba(13,21,38,0.75),inset_0_1px_0_rgba(255,255,255,0.12)] transition-all duration-200 outline-none hover:-translate-y-px hover:bg-[#18233a] focus-visible:ring-3 focus-visible:ring-[#5b3df2]/30 focus-visible:ring-offset-2 active:translate-y-0",
+        mobile ? "h-11 w-full text-[14px]" : "h-10 px-4 text-[12.5px] xl:px-5 xl:text-[13px]",
+      )}
+    >
+      {config.label} Dashboard
+    </Link>
+  )
+}
+
+function UserAvatar({
+  image,
+  name,
+  className,
+}: {
+  image?: string | null
+  name: string
+  className?: string
+}) {
+  const initial = name.trim().charAt(0).toUpperCase() || "U"
+
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        "relative grid size-9 shrink-0 place-items-center overflow-hidden rounded-full bg-[#ebe7ff] text-[13px] font-extrabold text-[#5b3df2] ring-2 ring-[#eef1ff]",
+        className,
+      )}
+    >
+      {initial}
+      {image ? (
+        // eslint-disable-next-line @next/next/no-img-element -- profile photos can use any hosted URL
+        <img
+          src={image}
+          alt=""
+          className="absolute inset-0 size-full object-cover"
+          onError={(event) => {
+            event.currentTarget.style.display = "none"
+          }}
+        />
+      ) : null}
+    </span>
+  )
+}
+
+function ProfileButton({
+  user,
+  role,
+  isOpen,
+  mobile = false,
+  onClick,
+}: {
+  user: AccountUser
+  role: AccountRole
+  isOpen: boolean
+  mobile?: boolean
+  onClick: () => void
+}) {
+  const displayName = user.name?.trim() || "User"
+  const roleLabel = accountRoles[role].label
+
+  return (
+    <button
+      type="button"
+      aria-haspopup="menu"
+      aria-expanded={isOpen}
+      onClick={onClick}
+      className={cn(
+        "group inline-flex items-center rounded-full border bg-white text-left shadow-[0_8px_22px_-16px_rgba(15,23,42,0.35)] transition-[border-color,box-shadow] duration-200 outline-none hover:border-[#cfd5e5] hover:shadow-[0_12px_26px_-16px_rgba(15,23,42,0.4)] focus-visible:ring-3 focus-visible:ring-[#5b3df2]/30 focus-visible:ring-offset-2",
+        isOpen
+          ? "border-[#bdb6f8] shadow-[0_12px_26px_-16px_rgba(91,61,242,0.4)]"
+          : "border-[#e1e6f0]",
+        mobile
+          ? "h-12 w-full gap-3 py-1.5 pr-4 pl-1.5"
+          : "h-11 gap-2.5 py-1 pr-3.5 pl-1 xl:pr-4",
+      )}
+    >
+      <UserAvatar image={user.image} name={displayName} />
+      <span className="flex min-w-0 flex-col items-start">
+        <span
+          className={cn(
+            "block max-w-full truncate font-bold tracking-[-0.01em] text-[#0f172a]",
+            mobile
+              ? "text-[14px]"
+              : "max-w-[86px] text-[13px] xl:max-w-[150px] xl:text-[13.5px]",
+          )}
+        >
+          {displayName}
+        </span>
+        <span
+          className={cn(
+            "mt-0.5 block font-semibold text-[#5b3df2] capitalize",
+            mobile ? "text-[12px]" : "text-[11px] xl:text-[11.5px]",
+          )}
+        >
+          {roleLabel}
+        </span>
+      </span>
+    </button>
+  )
+}
+
+function ProfileMenu({
+  role,
+  isSigningOut,
+  mobile = false,
+  onNavigate,
+  onSignOut,
+}: {
+  role: AccountRole
+  isSigningOut: boolean
+  mobile?: boolean
+  onNavigate: () => void
+  onSignOut: () => void
+}) {
+  const config = accountRoles[role]
+
+  return (
+    <div
+      role="menu"
+      aria-label="Account menu"
+      className={cn(
+        "rounded-2xl border border-[#e5e9f2] bg-white p-1.5 shadow-[0_22px_48px_-22px_rgba(15,23,42,0.3)]",
+        mobile
+          ? "mt-2 w-full"
+          : "absolute top-[calc(100%+9px)] right-0 z-50 w-52",
+      )}
+    >
+      <Link
+        href={config.dashboardHref}
+        role="menuitem"
+        onClick={onNavigate}
+        className="flex h-10 items-center gap-2.5 rounded-xl px-3 text-[13px] font-semibold text-[#1c2638] transition-colors outline-none hover:bg-[#f4f5fb] hover:text-[#5b3df2] focus-visible:bg-[#f4f5fb] focus-visible:text-[#5b3df2]"
+      >
+        <LayoutDashboard
+          aria-hidden="true"
+          className="size-4 text-[#6f7b92]"
+          strokeWidth={1.9}
+        />
+        Dashboard
+      </Link>
+      <div className="my-1 h-px bg-[#eef1f7]" />
+      <button
+        type="button"
+        role="menuitem"
+        onClick={onSignOut}
+        disabled={isSigningOut}
+        className="flex h-10 w-full items-center gap-2.5 rounded-xl px-3 text-left text-[13px] font-semibold text-[#1c2638] transition-colors outline-none hover:bg-[#fff1f1] hover:text-[#c53030] focus-visible:bg-[#fff1f1] focus-visible:text-[#c53030] disabled:cursor-not-allowed disabled:opacity-60"
+      >
+        <LogOut
+          aria-hidden="true"
+          className="size-4 text-[#6f7b92]"
+          strokeWidth={1.9}
+        />
+        {isSigningOut ? "Logging out..." : "Logout"}
+      </button>
+    </div>
+  )
+}
 
 function BrandMark() {
   return (
@@ -67,18 +308,82 @@ function AiFinderBadge({ className }: { className?: string }) {
 }
 
 export function Navbar() {
+  const router = useRouter()
+  const { data: session, isPending } = authClient.useSession()
   const [open, setOpen] = useState(false)
+  const [profileOpen, setProfileOpen] = useState(false)
+  const [isSigningOut, setIsSigningOut] = useState(false)
+
+  const user = session?.user
+  const role = resolveAccountRole(user?.role)
 
   useEffect(() => {
     if (!open) return
 
     function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") setOpen(false)
+      if (event.key === "Escape") {
+        setOpen(false)
+        setProfileOpen(false)
+      }
     }
 
     window.addEventListener("keydown", handleKeyDown)
     return () => window.removeEventListener("keydown", handleKeyDown)
   }, [open])
+
+  useEffect(() => {
+    if (!profileOpen) return
+
+    function handlePointerDown(event: PointerEvent) {
+      if (!(event.target instanceof Element)) return
+
+      if (!event.target.closest("[data-profile-menu]")) {
+        setProfileOpen(false)
+      }
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setProfileOpen(false)
+      }
+    }
+
+    document.addEventListener("pointerdown", handlePointerDown)
+    window.addEventListener("keydown", handleKeyDown)
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown)
+      window.removeEventListener("keydown", handleKeyDown)
+    }
+  }, [profileOpen])
+
+  function closeMobileMenu() {
+    setOpen(false)
+    setProfileOpen(false)
+  }
+
+  function toggleProfileMenu() {
+    setProfileOpen((current) => !current)
+  }
+
+  async function handleSignOut() {
+    if (isSigningOut) return
+
+    setIsSigningOut(true)
+
+    try {
+      const { error } = await authClient.signOut()
+      if (error) return
+
+      setProfileOpen(false)
+      setOpen(false)
+      router.push("/")
+      router.refresh()
+    } catch {
+      // Keep the account menu open so the user can retry.
+    } finally {
+      setIsSigningOut(false)
+    }
+  }
 
   return (
     <header className="sticky top-0 z-50 h-16 w-full border-b border-[#edf0f7] bg-white/95 backdrop-blur-md">
@@ -88,7 +393,7 @@ export function Navbar() {
         {/* Desktop navigation */}
         <nav
           aria-label="Primary"
-          className="absolute top-1/2 left-1/2 hidden -translate-x-1/2 -translate-y-1/2 items-center gap-2.5 lg:-ml-[28px] lg:flex"
+          className="absolute top-1/2 left-1/2 hidden -translate-x-1/2 -translate-y-1/2 items-center gap-2.5 lg:-ml-[76px] lg:flex xl:-ml-[28px]"
         >
           {primaryLinks.map((link) => (
             <a
@@ -114,19 +419,45 @@ export function Navbar() {
         </nav>
 
         {/* Desktop account actions */}
-        <div className="hidden items-center gap-8 lg:flex">
-          <Link
-            href="/login"
-            className="rounded-md text-[13.5px] font-semibold tracking-[-0.005em] text-[#1c2638] transition-colors duration-200 outline-none hover:text-[#5b3df2] focus-visible:ring-3 focus-visible:ring-[#5b3df2]/30 focus-visible:ring-offset-4"
-          >
-            Login
-          </Link>
-          <Link
-            href="/register"
-            className="inline-flex h-9 items-center justify-center rounded-[11px] bg-[#5b3df2] px-[18px] text-[13.5px] font-bold tracking-[-0.005em] text-white shadow-[0_7px_16px_-7px_rgba(91,61,242,0.8),inset_0_1px_0_rgba(255,255,255,0.18)] transition-all duration-200 outline-none hover:-translate-y-px hover:bg-[#4f32e9] focus-visible:ring-3 focus-visible:ring-[#5b3df2]/30 focus-visible:ring-offset-2 active:translate-y-0"
-          >
-            Register
-          </Link>
+        <div className="hidden items-center lg:flex">
+          {isPending ? (
+            <AuthActionsSkeleton />
+          ) : user ? (
+            <div className="flex items-center gap-2 xl:gap-3">
+              <DashboardButton role={role} />
+              <div className="relative" data-profile-menu>
+                <ProfileButton
+                  user={user}
+                  role={role}
+                  isOpen={profileOpen}
+                  onClick={toggleProfileMenu}
+                />
+                {profileOpen ? (
+                  <ProfileMenu
+                    role={role}
+                    isSigningOut={isSigningOut}
+                    onNavigate={() => setProfileOpen(false)}
+                    onSignOut={handleSignOut}
+                  />
+                ) : null}
+              </div>
+            </div>
+          ) : (
+            <div className="flex items-center gap-8">
+              <Link
+                href="/login"
+                className="rounded-md text-[13.5px] font-semibold tracking-[-0.005em] text-[#1c2638] transition-colors duration-200 outline-none hover:text-[#5b3df2] focus-visible:ring-3 focus-visible:ring-[#5b3df2]/30 focus-visible:ring-offset-4"
+              >
+                Login
+              </Link>
+              <Link
+                href="/register"
+                className="inline-flex h-9 items-center justify-center rounded-[11px] bg-[#5b3df2] px-[18px] text-[13.5px] font-bold tracking-[-0.005em] text-white shadow-[0_7px_16px_-7px_rgba(91,61,242,0.8),inset_0_1px_0_rgba(255,255,255,0.18)] transition-all duration-200 outline-none hover:-translate-y-px hover:bg-[#4f32e9] focus-visible:ring-3 focus-visible:ring-[#5b3df2]/30 focus-visible:ring-offset-2 active:translate-y-0"
+              >
+                Register
+              </Link>
+            </div>
+          )}
         </div>
 
         {/* Mobile menu trigger */}
@@ -135,7 +466,10 @@ export function Navbar() {
           aria-label={open ? "Close navigation menu" : "Open navigation menu"}
           aria-expanded={open}
           aria-controls="mobile-navigation"
-          onClick={() => setOpen((current) => !current)}
+          onClick={() => {
+            setProfileOpen(false)
+            setOpen((current) => !current)
+          }}
           className="grid size-10 place-items-center rounded-[11px] border border-[#e7eaf3] bg-white text-[#172033] transition-colors outline-none hover:bg-[#f6f7fb] focus-visible:ring-3 focus-visible:ring-[#5b3df2]/30 lg:hidden"
         >
           {open ? (
@@ -154,7 +488,7 @@ export function Navbar() {
         className={cn(
           "absolute top-full right-0 left-0 overflow-hidden border-b border-[#edf0f7] bg-white transition-[max-height,opacity,box-shadow] duration-300 ease-out lg:hidden",
           open
-            ? "max-h-[480px] opacity-100 shadow-[0_26px_44px_-26px_rgba(15,23,42,0.28)]"
+            ? "max-h-[560px] opacity-100 shadow-[0_26px_44px_-26px_rgba(15,23,42,0.28)]"
             : "pointer-events-none max-h-0 opacity-0",
         )}
       >
@@ -166,7 +500,7 @@ export function Navbar() {
             <a
               key={link.label}
               href={link.href}
-              onClick={() => setOpen(false)}
+              onClick={closeMobileMenu}
               aria-current={link.active ? "page" : undefined}
               className={cn(
                 "flex h-11 items-center rounded-xl px-3.5 text-[15px] transition-colors",
@@ -180,7 +514,7 @@ export function Navbar() {
           ))}
           <a
             href="#ai-finder"
-            onClick={() => setOpen(false)}
+            onClick={closeMobileMenu}
             className="mt-1 flex rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-[#5b3df2]/30"
           >
             <AiFinderBadge className="h-11 w-full justify-start text-[15px]" />
@@ -188,22 +522,52 @@ export function Navbar() {
 
           <div className="my-3 h-px bg-[#edf0f7]" />
 
-          <div className="flex items-center gap-3">
-            <Link
-              href="/login"
-              onClick={() => setOpen(false)}
-              className="inline-flex h-11 flex-1 items-center justify-center rounded-xl border border-[#dfe4ef] text-[14px] font-semibold text-[#1c2638] transition-colors hover:bg-[#f6f7fb]"
-            >
-              Login
-            </Link>
-            <Link
-              href="/register"
-              onClick={() => setOpen(false)}
-              className="inline-flex h-11 flex-1 items-center justify-center rounded-xl bg-[#5b3df2] text-[14px] font-bold text-white shadow-[0_8px_18px_-8px_rgba(91,61,242,0.8)] transition-colors hover:bg-[#4f32e9]"
-            >
-              Register
-            </Link>
-          </div>
+          {isPending ? (
+            <AuthActionsSkeleton mobile />
+          ) : user ? (
+            <div className="flex flex-col gap-2.5">
+              <DashboardButton
+                role={role}
+                mobile
+                onClick={closeMobileMenu}
+              />
+              <div className="relative w-full" data-profile-menu>
+                <ProfileButton
+                  user={user}
+                  role={role}
+                  isOpen={profileOpen}
+                  mobile
+                  onClick={toggleProfileMenu}
+                />
+                {profileOpen ? (
+                  <ProfileMenu
+                    role={role}
+                    isSigningOut={isSigningOut}
+                    mobile
+                    onNavigate={closeMobileMenu}
+                    onSignOut={handleSignOut}
+                  />
+                ) : null}
+              </div>
+            </div>
+          ) : (
+            <div className="flex items-center gap-3">
+              <Link
+                href="/login"
+                onClick={closeMobileMenu}
+                className="inline-flex h-11 flex-1 items-center justify-center rounded-xl border border-[#dfe4ef] text-[14px] font-semibold text-[#1c2638] transition-colors hover:bg-[#f6f7fb]"
+              >
+                Login
+              </Link>
+              <Link
+                href="/register"
+                onClick={closeMobileMenu}
+                className="inline-flex h-11 flex-1 items-center justify-center rounded-xl bg-[#5b3df2] text-[14px] font-bold text-white shadow-[0_8px_18px_-8px_rgba(91,61,242,0.8)] transition-colors hover:bg-[#4f32e9]"
+              >
+                Register
+              </Link>
+            </div>
+          )}
         </nav>
       </div>
     </header>

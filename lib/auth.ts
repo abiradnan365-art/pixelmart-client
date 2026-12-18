@@ -6,17 +6,19 @@ const client = new MongoClient(process.env.BETTER_AUTH_URI as string);
 const db = client.db("pixelmartdb");
 
 export const auth = betterAuth({
-    
+
     emailAndPassword: {
         enabled: true,
     },
-        user: {
-       additionalFields: {
-          role: {
-              type: ['buyer', 'seller', 'admin'],
-              input: false
-            } 
-        }
+    user: {
+        additionalFields: {
+            role: {
+                type: "string",
+                required: false,
+                defaultValue: "buyer",
+                input: false,
+            },
+        },
     },
     socialProviders: {
         google: {
