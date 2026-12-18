@@ -1,5 +1,6 @@
 "use client"
 
+import Link from "next/link"
 import { useEffect, useState } from "react"
 import { Menu, X, Zap } from "lucide-react"
 
@@ -114,18 +115,18 @@ export function Navbar() {
 
         {/* Desktop account actions */}
         <div className="hidden items-center gap-8 lg:flex">
-          <a
-            href="#login"
+          <Link
+            href="/login"
             className="rounded-md text-[13.5px] font-semibold tracking-[-0.005em] text-[#1c2638] transition-colors duration-200 outline-none hover:text-[#5b3df2] focus-visible:ring-3 focus-visible:ring-[#5b3df2]/30 focus-visible:ring-offset-4"
           >
             Login
-          </a>
-          <a
-            href="#register"
+          </Link>
+          <Link
+            href="/register"
             className="inline-flex h-9 items-center justify-center rounded-[11px] bg-[#5b3df2] px-[18px] text-[13.5px] font-bold tracking-[-0.005em] text-white shadow-[0_7px_16px_-7px_rgba(91,61,242,0.8),inset_0_1px_0_rgba(255,255,255,0.18)] transition-all duration-200 outline-none hover:-translate-y-px hover:bg-[#4f32e9] focus-visible:ring-3 focus-visible:ring-[#5b3df2]/30 focus-visible:ring-offset-2 active:translate-y-0"
           >
             Register
-          </a>
+          </Link>
         </div>
 
         {/* Mobile menu trigger */}
@@ -188,20 +189,20 @@ export function Navbar() {
           <div className="my-3 h-px bg-[#edf0f7]" />
 
           <div className="flex items-center gap-3">
-            <a
-              href="#login"
+            <Link
+              href="/login"
               onClick={() => setOpen(false)}
               className="inline-flex h-11 flex-1 items-center justify-center rounded-xl border border-[#dfe4ef] text-[14px] font-semibold text-[#1c2638] transition-colors hover:bg-[#f6f7fb]"
             >
               Login
-            </a>
-            <a
-              href="#register"
+            </Link>
+            <Link
+              href="/register"
               onClick={() => setOpen(false)}
               className="inline-flex h-11 flex-1 items-center justify-center rounded-xl bg-[#5b3df2] text-[14px] font-bold text-white shadow-[0_8px_18px_-8px_rgba(91,61,242,0.8)] transition-colors hover:bg-[#4f32e9]"
             >
               Register
-            </a>
+            </Link>
           </div>
         </nav>
       </div>
