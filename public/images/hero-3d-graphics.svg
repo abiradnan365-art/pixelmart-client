@@ -1,0 +1,135 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 306" width="640" height="306" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="640" y2="306" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#F2723F"/>
+      <stop offset="0.26" stop-color="#F2938E"/>
+      <stop offset="0.5" stop-color="#D88BDD"/>
+      <stop offset="0.74" stop-color="#9040EB"/>
+      <stop offset="1" stop-color="#4318C4"/>
+    </linearGradient>
+    <linearGradient id="orange" x1="34" y1="8" x2="362" y2="142" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FF9A4F"/>
+      <stop offset="0.45" stop-color="#F4773F"/>
+      <stop offset="1" stop-color="#ED5C68"/>
+    </linearGradient>
+    <linearGradient id="peach" x1="36" y1="138" x2="408" y2="26" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFD1A8"/>
+      <stop offset="0.45" stop-color="#F9A9B8"/>
+      <stop offset="1" stop-color="#E996E5"/>
+    </linearGradient>
+    <linearGradient id="lilac" x1="252" y1="18" x2="540" y2="198" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#E7A1E8"/>
+      <stop offset="0.48" stop-color="#B36BEF"/>
+      <stop offset="1" stop-color="#6F3DE8"/>
+    </linearGradient>
+    <linearGradient id="magenta" x1="418" y1="10" x2="640" y2="178" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FF82C0"/>
+      <stop offset="0.42" stop-color="#DB52DC"/>
+      <stop offset="1" stop-color="#7B37E9"/>
+    </linearGradient>
+    <linearGradient id="cyan" x1="40" y1="122" x2="574" y2="304" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#59E9F6"/>
+      <stop offset="0.3" stop-color="#22D2F4"/>
+      <stop offset="0.62" stop-color="#0E9FEC"/>
+      <stop offset="1" stop-color="#0A50C8"/>
+    </linearGradient>
+    <linearGradient id="cyanFront" x1="6" y1="190" x2="340" y2="306" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#7BF1F8"/>
+      <stop offset="0.45" stop-color="#24CDF3"/>
+      <stop offset="1" stop-color="#1276E2"/>
+    </linearGradient>
+    <linearGradient id="deepBlue" x1="200" y1="196" x2="612" y2="306" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#2A8DF3" stop-opacity="0.15"/>
+      <stop offset="0.45" stop-color="#1D66E6" stop-opacity="0.86"/>
+      <stop offset="1" stop-color="#3C1CB9"/>
+    </linearGradient>
+    <linearGradient id="violet" x1="468" y1="306" x2="640" y2="72" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#2E1AB9"/>
+      <stop offset="0.42" stop-color="#6127DE"/>
+      <stop offset="0.78" stop-color="#A343EF"/>
+      <stop offset="1" stop-color="#E368DD"/>
+    </linearGradient>
+    <linearGradient id="ridgeLight" x1="140" y1="150" x2="396" y2="122" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0"/>
+      <stop offset="0.42" stop-color="#FFFFFF" stop-opacity="0.85"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="gloss" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="14"/>
+    </filter>
+    <filter id="softer" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="5"/>
+    </filter>
+    <filter id="grain" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="3" seed="7" stitchTiles="stitch"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="160%">
+      <feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#24107A" flood-opacity="0.28"/>
+    </filter>
+    <clipPath id="frame">
+      <rect width="640" height="306" rx="0"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#frame)">
+    <!-- base gradient -->
+    <rect width="640" height="306" fill="url(#bg)"/>
+
+    <!-- far violet backdrop -->
+    <path d="M232 0H640V240C560 236 498 202 452 162C388 106 318 58 232 0Z" fill="url(#lilac)"/>
+    <path d="M404 0H640V196C596 176 558 142 534 106C504 62 462 30 404 0Z" fill="url(#magenta)"/>
+
+    <!-- soft warm glow behind the left ridges -->
+    <ellipse cx="126" cy="136" rx="150" ry="62" fill="#FFD7B8" opacity="0.55" filter="url(#soft)"/>
+
+    <!-- orange sunrise sheet -->
+    <path d="M0 0H470C394 20 322 31 248 66C165 105 86 113 0 128V0Z" fill="url(#orange)" filter="url(#shadow)"/>
+    <path d="M0 0H260C186 18 106 35 0 72V0Z" fill="url(#gloss)" opacity="0.4"/>
+
+    <!-- peach highlight ribbon -->
+    <path d="M0 118C80 112 150 125 228 88C304 52 374 28 470 0H526C432 48 320 104 232 121C150 137 72 128 0 142V118Z" fill="url(#peach)" opacity="0.92" filter="url(#shadow)"/>
+    <path d="M0 128C84 124 152 134 234 96C306 62 378 34 480 4" stroke="#FFE8D2" stroke-opacity="0.65" stroke-width="5" stroke-linecap="round" filter="url(#softer)"/>
+
+    <!-- lavender mid ribbon -->
+    <path d="M168 156C244 146 312 104 382 70C452 36 548 26 640 8V130C570 138 512 168 448 202C354 252 254 228 168 156Z" fill="url(#lilac)" opacity="0.88" filter="url(#shadow)"/>
+    <path d="M254 140C322 108 384 76 456 48C522 24 584 22 640 12" stroke="#F5C8FF" stroke-opacity="0.48" stroke-width="7" stroke-linecap="round" filter="url(#softer)"/>
+
+    <!-- cyan sweeping wave -->
+    <path d="M0 178C72 170 112 182 160 141C208 100 252 79 300 100C350 122 372 170 421 185C473 200 528 174 582 128C608 105 627 88 640 79V306H0V178Z" fill="url(#cyan)" filter="url(#shadow)"/>
+    <path d="M0 178C72 170 112 182 160 141C208 100 252 79 300 100C342 118 366 154 400 175C344 148 304 112 250 132C192 154 154 206 86 212C52 215 22 214 0 212V178Z" fill="url(#cyanFront)" opacity="0.92"/>
+    <path d="M0 178C72 170 112 182 160 141C208 100 252 79 300 100C350 122 372 170 421 185C473 200 528 174 582 128" stroke="url(#ridgeLight)" stroke-width="5" stroke-linecap="round" filter="url(#softer)"/>
+
+    <!-- glittering ridge highlight -->
+    <path d="M172 132C216 101 252 87 292 98" stroke="#FFFFFF" stroke-opacity="0.62" stroke-width="3.5" stroke-linecap="round" filter="url(#softer)"/>
+
+    <!-- deep blue sweep at the base -->
+    <path d="M0 250C92 218 164 234 238 250C320 268 382 260 452 223C528 183 588 146 640 124V306H0V250Z" fill="url(#deepBlue)"/>
+
+    <!-- front violet ribbon -->
+    <path d="M436 306C462 258 512 226 562 186C600 155 626 120 640 88V306H436Z" fill="url(#violet)" filter="url(#shadow)"/>
+    <path d="M506 306C530 262 570 228 606 186C624 164 634 146 640 128" stroke="#D996FF" stroke-opacity="0.46" stroke-width="7" stroke-linecap="round" filter="url(#softer)"/>
+
+    <!-- lavender glass curve over the right crest -->
+    <path d="M374 0C420 42 452 80 504 104C558 129 606 102 640 62V0H374Z" fill="url(#magenta)" opacity="0.88" filter="url(#shadow)"/>
+    <path d="M406 12C448 52 480 84 524 100C570 116 612 94 640 62" stroke="#FFD1F0" stroke-opacity="0.5" stroke-width="6" stroke-linecap="round" filter="url(#softer)"/>
+
+    <!-- lower cyan lip -->
+    <path d="M0 280C64 264 124 272 178 286C112 282 52 288 0 300V280Z" fill="#5FE3F7" opacity="0.35" filter="url(#softer)"/>
+
+    <!-- film grain -->
+    <rect width="640" height="306" filter="url(#grain)" opacity="0.09" style="mix-blend-mode:overlay"/>
+    <!-- gentle vignette -->
+    <rect width="640" height="306" fill="url(#vignette)"/>
+  </g>
+  <defs>
+    <radialGradient id="vignette" cx="0.5" cy="0.45" r="0.78">
+      <stop offset="0.62" stop-color="#1C0B5E" stop-opacity="0"/>
+      <stop offset="1" stop-color="#1C0B5E" stop-opacity="0.2"/>
+    </radialGradient>
+  </defs>
+</svg>
