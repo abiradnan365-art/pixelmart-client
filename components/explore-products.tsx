@@ -1,7 +1,8 @@
 "use client"
 
 import Link from "next/link"
-import { useEffect, useState } from "react"
+import { usePathname, useRouter, useSearchParams } from "next/navigation"
+import { Suspense, useEffect, useState } from "react"
 import {
   AlertCircle,
   ChevronLeft,
@@ -35,7 +36,9 @@ const API_BASE_URL = (
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"
 ).replace(/\/+$/, "")
 
-const PAGE_SIZE = 9
+const DEFAULT_PAGE_SIZE = 9
+const MAX_PAGE_SIZE = 100
+const ALL_CATEGORIES = "all"
 const SKELETON_CARD_COUNT = 6
 
 const PRODUCT_CATEGORIES = [
@@ -47,6 +50,14 @@ const PRODUCT_CATEGORIES = [
 ] as const
 
 type ProductSort = "newest" | "price-low" | "price-high" | "popular"
+
+type ExploreQuery = {
+  search: string
+  category: string
+  sort: ProductSort
+  page: number
+  limit: number
+}
 
 type ExploreProduct = {
   _id?: string
@@ -66,7 +77,7 @@ type ProductsResponse = {
 }
 
 const CATEGORY_OPTIONS = [
-  { label: "All categories", value: "all" },
+  { label: "All categories", value: ALL_CATEGORIES },
   ...PRODUCT_CATEGORIES.map((category) => ({
     label: category,
     value: category,
@@ -79,6 +90,68 @@ const SORT_OPTIONS: readonly { label: string; value: ProductSort }[] = [
   { label: "Price: High to Low", value: "price-high" },
   { label: "Most popular", value: "popular" },
 ]
+
+function normalizeCategory(value: string | null | undefined) {
+  const trimmed = value?.trim() ?? ""
+
+  if (!trimmed || trimmed.toLowerCase() === ALL_CATEGORIES) {
+    return ALL_CATEGORIES
+  }
+
+  return (
+    PRODUCT_CATEGORIES.find(
+      (category) => category.toLowerCase() === trimmed.toLowerCase(),
+    ) ?? ALL_CATEGORIES
+  )
+}
+
+function normalizeSort(value: string | null | undefined): ProductSort {
+  return SORT_OPTIONS.some((option) => option.value === value)
+    ? (value as ProductSort)
+    : "newest"
+}
+
+function parsePositiveInteger(value: string | null, fallback: number) {
+  if (!value) return fallback
+
+  const trimmed = value.trim()
+  if (!/^\d+$/.test(trimmed)) return fallback
+
+  const parsed = Number.parseInt(trimmed, 10)
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback
+}
+
+function parseExploreQuery(searchParams: {
+  get(name: string): string | null
+}): ExploreQuery {
+  return {
+    search: (searchParams.get("search") ?? "").trim(),
+    category: normalizeCategory(searchParams.get("category")),
+    sort: normalizeSort(searchParams.get("sort")),
+    page: parsePositiveInteger(searchParams.get("page"), 1),
+    limit: Math.min(
+      parsePositiveInteger(searchParams.get("limit"), DEFAULT_PAGE_SIZE),
+      MAX_PAGE_SIZE,
+    ),
+  }
+}
+
+function buildExploreQueryString(query: ExploreQuery) {
+  const params = new URLSearchParams()
+  const search = query.search.trim()
+
+  if (search) params.set("search", search)
+  if (query.category !== ALL_CATEGORIES) {
+    params.set("category", query.category)
+  }
+  if (query.sort !== "newest") params.set("sort", query.sort)
+  if (query.page > 1) params.set("page", String(query.page))
+  if (query.limit !== DEFAULT_PAGE_SIZE) {
+    params.set("limit", String(query.limit))
+  }
+
+  return params.toString()
+}
 
 const priceFormatter = new Intl.NumberFormat("en-US", {
   minimumFractionDigits: 2,
@@ -343,13 +416,17 @@ function ProductCard({ product }: { product: ExploreProduct }) {
   )
 }
 
-export function ExploreProducts() {
-  const [searchInput, setSearchInput] = useState("")
-  const [search, setSearch] = useState("")
-  const [category, setCategory] = useState("all")
-  const [sort, setSort] = useState<ProductSort>("newest")
-  const [page, setPage] = useState(1)
+function ExploreProductsContent() {
+  const router = useRouter()
+  const pathname = usePathname()
+  const searchParams = useSearchParams()
+
+  const [query, setQuery] = useState<ExploreQuery>(() =>
+    parseExploreQuery(searchParams),
+  )
+  const [searchInput, setSearchInput] = useState(query.search)
   const [reloadKey, setReloadKey] = useState(0)
+  const { search, category, sort, page, limit } = query
 
   const [products, setProducts] = useState<ExploreProduct[]>([])
   const [total, setTotal] = useState(0)
@@ -358,12 +435,25 @@ export function ExploreProducts() {
   const [error, setError] = useState("")
 
   useEffect(() => {
+    const nextQueryString = buildExploreQueryString(query)
+    if (nextQueryString === searchParams.toString()) return
+
+    router.replace(
+      nextQueryString ? `${pathname}?${nextQueryString}` : pathname,
+      { scroll: false },
+    )
+  }, [pathname, query, router, searchParams])
+
+  useEffect(() => {
     const normalizedSearch = searchInput.trim()
     if (normalizedSearch === search) return
 
     const timer = window.setTimeout(() => {
-      setSearch(normalizedSearch)
-      setPage(1)
+      setQuery((current) => ({
+        ...current,
+        search: normalizedSearch,
+        page: 1,
+      }))
     }, 350)
 
     return () => window.clearTimeout(timer)
@@ -379,10 +469,10 @@ export function ExploreProducts() {
       try {
         const params = new URLSearchParams()
         if (search) params.set("search", search)
-        if (category !== "all") params.set("category", category)
+        if (category !== ALL_CATEGORIES) params.set("category", category)
         params.set("sort", sort)
         params.set("page", String(page))
-        params.set("limit", String(PAGE_SIZE))
+        params.set("limit", String(limit))
 
         const response = await fetch(
           `${API_BASE_URL}/api/products?${params.toString()}`,
@@ -428,37 +518,51 @@ export function ExploreProducts() {
     void loadProducts()
 
     return () => controller.abort()
-  }, [search, category, sort, page, reloadKey])
+  }, [search, category, sort, page, limit, reloadKey])
 
-  const hasActiveFilters = Boolean(search || category !== "all")
-  const showingStart = total === 0 ? 0 : (page - 1) * PAGE_SIZE + 1
-  const showingEnd = Math.min(page * PAGE_SIZE, total)
+  const hasActiveFilters = Boolean(
+    search || category !== ALL_CATEGORIES,
+  )
+  const showingStart = total === 0 ? 0 : (page - 1) * limit + 1
+  const showingEnd = Math.min(page * limit, total)
 
   function handleCategoryChange(value: string | null) {
-    setCategory(value ?? "all")
-    setPage(1)
+    const nextCategory = normalizeCategory(value)
+
+    setQuery((current) => ({
+      ...current,
+      category: nextCategory,
+      page: 1,
+    }))
   }
 
   function handleSortChange(value: string | null) {
-    const nextSort = SORT_OPTIONS.some((option) => option.value === value)
-      ? (value as ProductSort)
-      : "newest"
+    const nextSort = normalizeSort(value)
 
-    setSort(nextSort)
-    setPage(1)
+    setQuery((current) => ({
+      ...current,
+      sort: nextSort,
+      page: 1,
+    }))
   }
 
   function clearSearch() {
     setSearchInput("")
-    setSearch("")
-    setPage(1)
+    setQuery((current) => ({
+      ...current,
+      search: "",
+      page: 1,
+    }))
   }
 
   function clearFilters() {
     setSearchInput("")
-    setSearch("")
-    setCategory("all")
-    setPage(1)
+    setQuery((current) => ({
+      ...current,
+      search: "",
+      category: ALL_CATEGORIES,
+      page: 1,
+    }))
   }
 
   return (
@@ -659,7 +763,10 @@ export function ExploreProducts() {
                   variant="outline"
                   disabled={isLoading || page <= 1}
                   onClick={() =>
-                    setPage((current) => Math.max(1, current - 1))
+                    setQuery((current) => ({
+                      ...current,
+                      page: Math.max(1, current.page - 1),
+                    }))
                   }
                   className="h-10 flex-1 gap-1.5 rounded-xl border-[#dfe4ef] bg-white px-3.5 text-[12.5px] font-semibold text-[#344054] hover:bg-[#f7f8fc] hover:text-[#1c2638] sm:flex-none"
                 >
@@ -671,7 +778,10 @@ export function ExploreProducts() {
                   variant="outline"
                   disabled={isLoading || page >= totalPages}
                   onClick={() =>
-                    setPage((current) => Math.min(totalPages, current + 1))
+                    setQuery((current) => ({
+                      ...current,
+                      page: Math.min(totalPages, current.page + 1),
+                    }))
                   }
                   className="h-10 flex-1 gap-1.5 rounded-xl border-[#dfe4ef] bg-white px-3.5 text-[12.5px] font-semibold text-[#344054] hover:bg-[#f7f8fc] hover:text-[#1c2638] sm:flex-none"
                 >
@@ -684,5 +794,56 @@ export function ExploreProducts() {
         )}
       </div>
     </section>
+  )
+}
+
+function ExploreProductsFallback() {
+  return (
+    <section aria-busy="true" aria-label="Loading Explore Products">
+      <div className="max-w-3xl">
+        <Skeleton className="h-2.5 w-24 rounded-md bg-[#e7eaf3]" />
+        <Skeleton className="mt-3 h-10 w-[300px] max-w-full rounded-lg bg-[#e7eaf3]" />
+        <div className="mt-4 space-y-2">
+          <Skeleton className="h-3.5 w-full max-w-xl rounded-md bg-[#edf0f7]" />
+          <Skeleton className="h-3.5 w-3/4 max-w-md rounded-md bg-[#edf0f7]" />
+        </div>
+      </div>
+
+      <Card className="mt-7 border border-[#e8ebf5] bg-white py-0 shadow-none ring-0">
+        <CardContent className="p-4 sm:p-5">
+          <div className="flex flex-col gap-3.5 lg:flex-row lg:items-end">
+            <div className="min-w-0 flex-1 space-y-2">
+              <Skeleton className="h-2.5 w-24 bg-[#edf0f7]" />
+              <Skeleton className="h-11 w-full rounded-xl bg-[#eef0f8]" />
+            </div>
+            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:w-[430px] lg:shrink-0">
+              <div className="space-y-2">
+                <Skeleton className="h-2.5 w-16 bg-[#edf0f7]" />
+                <Skeleton className="h-11 w-full rounded-xl bg-[#eef0f8]" />
+              </div>
+              <div className="space-y-2">
+                <Skeleton className="h-2.5 w-14 bg-[#edf0f7]" />
+                <Skeleton className="h-11 w-full rounded-xl bg-[#eef0f8]" />
+              </div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      <div className="mt-6 flex min-h-8 items-center">
+        <Skeleton className="h-3.5 w-40 bg-[#edf0f7]" />
+      </div>
+      <div className="mt-4">
+        <ExploreSkeleton />
+      </div>
+    </section>
+  )
+}
+
+export function ExploreProducts() {
+  return (
+    <Suspense fallback={<ExploreProductsFallback />}>
+      <ExploreProductsContent />
+    </Suspense>
   )
 }
