@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { useRouter } from "next/navigation"
+import { usePathname, useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
 import {
   LayoutDashboard,
@@ -17,14 +17,21 @@ import { cn } from "@/lib/utils"
 type NavLink = {
   label: string
   href: string
-  active?: boolean
 }
 
 const primaryLinks: readonly NavLink[] = [
-  { label: "Home", href: "#top", active: true },
-  { label: "Explore Products", href: "#explore" },
-  { label: "Become a Seller", href: "#sell" },
+  { label: "Home", href: "/" },
+  { label: "Explore Products", href: "/explore" },
+  { label: "Become a Seller", href: "/#sell" },
 ]
+
+function isPrimaryLinkActive(href: string, pathname: string) {
+  if (href === "/") return pathname === "/"
+  if (href === "/explore") {
+    return pathname === "/explore" || pathname.startsWith("/products/")
+  }
+  return false
+}
 
 const accountRoles = {
   buyer: { label: "Buyer", dashboardHref: "/dashboard/buyer" },
@@ -261,8 +268,8 @@ function ProfileMenu({
 
 function BrandMark() {
   return (
-    <a
-      href="#top"
+    <Link
+      href="/"
       aria-label="PixelMart home"
       className="group flex shrink-0 items-center gap-[10px] rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-[#5b3df2]/30 focus-visible:ring-offset-4"
     >
@@ -285,7 +292,7 @@ function BrandMark() {
       <span className="text-[21px] leading-none font-extrabold tracking-[-0.04em] text-[#0d1526]">
         Pixel<span className="text-[#5b3df2]">Mart</span>
       </span>
-    </a>
+    </Link>
   )
 }
 
@@ -309,6 +316,7 @@ function AiFinderBadge({ className }: { className?: string }) {
 
 export function Navbar() {
   const router = useRouter()
+  const pathname = usePathname()
   const { data: session, isPending } = authClient.useSession()
   const [open, setOpen] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
@@ -395,21 +403,25 @@ export function Navbar() {
           aria-label="Primary"
           className="absolute top-1/2 left-1/2 hidden -translate-x-1/2 -translate-y-1/2 items-center gap-2.5 lg:-ml-[76px] lg:flex xl:-ml-[28px]"
         >
-          {primaryLinks.map((link) => (
-            <a
-              key={link.label}
-              href={link.href}
-              aria-current={link.active ? "page" : undefined}
-              className={cn(
-                "inline-flex h-9 items-center rounded-[11px] px-3.5 text-[13.5px] tracking-[-0.005em] whitespace-nowrap transition-colors duration-200 outline-none focus-visible:ring-3 focus-visible:ring-[#5b3df2]/30",
-                link.active
-                  ? "bg-[#eef1ff] font-semibold text-[#5b3df2]"
-                  : "font-medium text-[#1c2638] hover:bg-[#f5f6fb] hover:text-[#0f172a]",
-              )}
-            >
-              {link.label}
-            </a>
-          ))}
+          {primaryLinks.map((link) => {
+            const active = isPrimaryLinkActive(link.href, pathname)
+
+            return (
+              <Link
+                key={link.label}
+                href={link.href}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "inline-flex h-9 items-center rounded-[11px] px-3.5 text-[13.5px] tracking-[-0.005em] whitespace-nowrap transition-colors duration-200 outline-none focus-visible:ring-3 focus-visible:ring-[#5b3df2]/30",
+                  active
+                    ? "bg-[#eef1ff] font-semibold text-[#5b3df2]"
+                    : "font-medium text-[#1c2638] hover:bg-[#f5f6fb] hover:text-[#0f172a]",
+                )}
+              >
+                {link.label}
+              </Link>
+            )
+          })}
           <a
             href="#ai-finder"
             className="rounded-[11px] outline-none focus-visible:ring-3 focus-visible:ring-[#5b3df2]/30"
@@ -496,22 +508,26 @@ export function Navbar() {
           aria-label="Mobile"
           className="mx-auto flex w-full max-w-[1264px] flex-col gap-1 px-5 pt-4 pb-6 sm:px-8"
         >
-          {primaryLinks.map((link) => (
-            <a
-              key={link.label}
-              href={link.href}
-              onClick={closeMobileMenu}
-              aria-current={link.active ? "page" : undefined}
-              className={cn(
-                "flex h-11 items-center rounded-xl px-3.5 text-[15px] transition-colors",
-                link.active
-                  ? "bg-[#eef1ff] font-semibold text-[#5b3df2]"
-                  : "font-medium text-[#1c2638] hover:bg-[#f5f6fb]",
-              )}
-            >
-              {link.label}
-            </a>
-          ))}
+          {primaryLinks.map((link) => {
+            const active = isPrimaryLinkActive(link.href, pathname)
+
+            return (
+              <Link
+                key={link.label}
+                href={link.href}
+                onClick={closeMobileMenu}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "flex h-11 items-center rounded-xl px-3.5 text-[15px] transition-colors",
+                  active
+                    ? "bg-[#eef1ff] font-semibold text-[#5b3df2]"
+                    : "font-medium text-[#1c2638] hover:bg-[#f5f6fb]",
+                )}
+              >
+                {link.label}
+              </Link>
+            )
+          })}
           <a
             href="#ai-finder"
             onClick={closeMobileMenu}
