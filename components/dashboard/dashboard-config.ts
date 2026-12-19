@@ -1,0 +1,263 @@
+import {
+  CreditCard,
+  Download,
+  Heart,
+  LayoutDashboard,
+  Package,
+  ShoppingBag,
+  Star,
+  Store,
+  TrendingUp,
+  Users,
+  Wallet,
+} from "lucide-react"
+import type { LucideIcon } from "lucide-react"
+
+export type DashboardRole = "buyer" | "seller" | "admin"
+
+export type DashboardNavItem = {
+  title: string
+  href: string
+  icon: LucideIcon
+  exact?: boolean
+}
+
+export type DashboardStat = {
+  label: string
+  icon: LucideIcon
+}
+
+export type DashboardRoleConfig = {
+  label: string
+  href: string
+  description: string
+  nav: readonly DashboardNavItem[]
+  stats: readonly DashboardStat[]
+}
+
+export type DashboardSection = {
+  title: string
+  description: string
+  emptyTitle: string
+  emptyDescription: string
+  icon: LucideIcon
+}
+
+export const dashboardConfig = {
+  buyer: {
+    label: "Buyer",
+    href: "/dashboard/buyer",
+    description:
+      "Keep track of your purchases, downloads, wishlist, and reviews in one place.",
+    nav: [
+      {
+        title: "Overview",
+        href: "/dashboard/buyer",
+        icon: LayoutDashboard,
+        exact: true,
+      },
+      { title: "Orders", href: "/dashboard/buyer/orders", icon: ShoppingBag },
+      { title: "Wishlist", href: "/dashboard/buyer/wishlist", icon: Heart },
+      { title: "Reviews", href: "/dashboard/buyer/reviews", icon: Star },
+    ],
+    stats: [
+      { label: "Total Purchases", icon: ShoppingBag },
+      { label: "Downloads", icon: Download },
+      { label: "Wishlist Items", icon: Heart },
+      { label: "Reviews Written", icon: Star },
+    ],
+  },
+  seller: {
+    label: "Seller",
+    href: "/dashboard/seller",
+    description:
+      "Manage your storefront, track sales, and keep an eye on your earnings.",
+    nav: [
+      {
+        title: "Overview",
+        href: "/dashboard/seller",
+        icon: LayoutDashboard,
+        exact: true,
+      },
+      { title: "Products", href: "/dashboard/seller/products", icon: Package },
+      { title: "Sales", href: "/dashboard/seller/sales", icon: TrendingUp },
+      { title: "Earnings", href: "/dashboard/seller/earnings", icon: Wallet },
+    ],
+    stats: [
+      { label: "Products", icon: Package },
+      { label: "Total Sales", icon: TrendingUp },
+      { label: "Net Earnings", icon: Wallet },
+      { label: "Reviews Received", icon: Star },
+    ],
+  },
+  admin: {
+    label: "Admin",
+    href: "/dashboard/admin",
+    description:
+      "Moderate the marketplace and keep users, sellers, products, orders, payments, and reviews moving.",
+    nav: [
+      {
+        title: "Overview",
+        href: "/dashboard/admin",
+        icon: LayoutDashboard,
+        exact: true,
+      },
+      { title: "Users", href: "/dashboard/admin/users", icon: Users },
+      { title: "Sellers", href: "/dashboard/admin/sellers", icon: Store },
+      { title: "Products", href: "/dashboard/admin/products", icon: Package },
+      { title: "Orders", href: "/dashboard/admin/orders", icon: ShoppingBag },
+      {
+        title: "Payments",
+        href: "/dashboard/admin/payments",
+        icon: CreditCard,
+      },
+      { title: "Reviews", href: "/dashboard/admin/reviews", icon: Star },
+    ],
+    stats: [
+      { label: "Total Users", icon: Users },
+      { label: "Pending Sellers", icon: Store },
+      { label: "Products", icon: Package },
+      { label: "Orders", icon: ShoppingBag },
+      { label: "Payments", icon: CreditCard },
+      { label: "Reviews", icon: Star },
+    ],
+  },
+} satisfies Record<DashboardRole, DashboardRoleConfig>
+
+export const dashboardSections = {
+  "/dashboard/buyer/orders": {
+    title: "My Orders",
+    description: "Review your PixelMart purchases and order status.",
+    emptyTitle: "No orders yet",
+    emptyDescription:
+      "Once checkout and order history are connected, your purchases will appear here.",
+    icon: ShoppingBag,
+  },
+  "/dashboard/buyer/wishlist": {
+    title: "My Wishlist",
+    description: "Keep the products you love close by for later.",
+    emptyTitle: "Your wishlist is empty",
+    emptyDescription:
+      "Products you save will appear here once the wishlist API is connected.",
+    icon: Heart,
+  },
+  "/dashboard/buyer/reviews": {
+    title: "My Reviews",
+    description: "Manage the reviews you leave on products you purchased.",
+    emptyTitle: "No reviews yet",
+    emptyDescription:
+      "Reviews you write for purchased products will appear here.",
+    icon: Star,
+  },
+  "/dashboard/seller/products": {
+    title: "My Products",
+    description: "Manage the digital products in your storefront.",
+    emptyTitle: "No products yet",
+    emptyDescription:
+      "Products you add will appear here once the seller product API is connected.",
+    icon: Package,
+  },
+  "/dashboard/seller/sales": {
+    title: "Sales",
+    description: "Track orders and sales across your storefront.",
+    emptyTitle: "No sales yet",
+    emptyDescription:
+      "Sales activity will appear here when buyers start purchasing your products.",
+    icon: TrendingUp,
+  },
+  "/dashboard/seller/earnings": {
+    title: "Earnings",
+    description: "See gross sales, platform commission, and net earnings.",
+    emptyTitle: "No earnings yet",
+    emptyDescription:
+      "Earnings and payout details will appear here after your first completed sale.",
+    icon: Wallet,
+  },
+  "/dashboard/admin/users": {
+    title: "Users",
+    description: "Manage buyer and seller accounts across PixelMart.",
+    emptyTitle: "No users to display",
+    emptyDescription:
+      "User records will appear here once the admin users API is connected.",
+    icon: Users,
+  },
+  "/dashboard/admin/sellers": {
+    title: "Seller Applications",
+    description: "Review and manage applications from PixelMart sellers.",
+    emptyTitle: "No applications yet",
+    emptyDescription:
+      "New seller applications will appear here for review.",
+    icon: Store,
+  },
+  "/dashboard/admin/products": {
+    title: "Products",
+    description: "Moderate products submitted by sellers.",
+    emptyTitle: "No products to review",
+    emptyDescription:
+      "Seller products will appear here for moderation.",
+    icon: Package,
+  },
+  "/dashboard/admin/orders": {
+    title: "Orders",
+    description: "Monitor orders and fulfillment across the marketplace.",
+    emptyTitle: "No orders yet",
+    emptyDescription:
+      "Marketplace orders will appear here once the orders API is connected.",
+    icon: ShoppingBag,
+  },
+  "/dashboard/admin/payments": {
+    title: "Payments",
+    description: "Review payment records and payout status.",
+    emptyTitle: "No payments yet",
+    emptyDescription:
+      "Payment records will appear here once the payment API is connected.",
+    icon: CreditCard,
+  },
+  "/dashboard/admin/reviews": {
+    title: "Reviews",
+    description: "Moderate product reviews from buyers.",
+    emptyTitle: "No reviews yet",
+    emptyDescription:
+      "Product reviews will appear here for moderation.",
+    icon: Star,
+  },
+} satisfies Record<string, DashboardSection>
+
+export type DashboardSectionPath = keyof typeof dashboardSections
+
+export function resolveDashboardRole(role?: string | null): DashboardRole {
+  const normalizedRole = role?.trim().toLowerCase()
+
+  if (normalizedRole === "seller" || normalizedRole === "admin") {
+    return normalizedRole
+  }
+
+  return "buyer"
+}
+
+export function getDashboardRoleFromPath(
+  pathname: string,
+): DashboardRole | null {
+  const roleSegment = pathname.split("/")[2]
+
+  if (
+    roleSegment === "buyer" ||
+    roleSegment === "seller" ||
+    roleSegment === "admin"
+  ) {
+    return roleSegment
+  }
+
+  return null
+}
+
+export function isDashboardNavActive(
+  pathname: string,
+  item: DashboardNavItem,
+) {
+  if (item.exact) {
+    return pathname === item.href
+  }
+
+  return pathname === item.href || pathname.startsWith(`${item.href}/`)
+}

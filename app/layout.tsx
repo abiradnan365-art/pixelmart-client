@@ -4,6 +4,7 @@ import { Inter } from "next/font/google"
 import "./globals.css"
 import { ThemeProvider } from "@/components/theme-provider"
 import { cn } from "@/lib/utils"
+import { Footer } from "@/components/footer"
 import { Navbar } from "@/components/navbar"
 
 const inter = Inter({
@@ -33,8 +34,8 @@ export default function RootLayout({
         <ThemeProvider>
           <Navbar />
           {children}
-          
-          </ThemeProvider>
+          <Footer />
+        </ThemeProvider>
       </body>
     </html>
   )
