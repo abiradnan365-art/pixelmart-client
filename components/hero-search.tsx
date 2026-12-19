@@ -1,11 +1,13 @@
 "use client"
 
+import { useRouter } from "next/navigation"
 import { useId, useRef, useState, type FormEvent } from "react"
 import { Search } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 
 export function HeroSearch() {
+  const router = useRouter()
   const inputId = useId()
   const inputRef = useRef<HTMLInputElement>(null)
   const [query, setQuery] = useState("")
@@ -22,6 +24,7 @@ export function HeroSearch() {
     }
 
     setStatus(`Searching PixelMart for “${value}”…`)
+    router.push(`/explore?search=${encodeURIComponent(value)}`)
   }
 
   return (

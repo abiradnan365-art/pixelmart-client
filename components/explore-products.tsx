@@ -59,7 +59,7 @@ type ExploreQuery = {
   limit: number
 }
 
-type ExploreProduct = {
+export type ExploreProduct = {
   _id?: string
   title?: string
   category?: string
@@ -314,7 +314,7 @@ function ExploreEmptyState({
   )
 }
 
-function ProductCard({ product }: { product: ExploreProduct }) {
+export function ProductCard({ product }: { product: ExploreProduct }) {
   const productId = product._id ? String(product._id) : ""
   const title = product.title?.trim() || "Untitled product"
   const category = product.category?.trim() || "Uncategorized"
