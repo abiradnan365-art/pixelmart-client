@@ -49,6 +49,7 @@ type HomeReview = {
   _id?: string
   userName?: string
   reviewerName?: string
+  buyerName?: string
   productTitle?: string
   rating?: number
   comment?: string
@@ -571,6 +572,7 @@ export function HomeSections() {
               const reviewer =
                 review.userName?.trim() ||
                 review.reviewerName?.trim() ||
+                review.buyerName?.trim() ||
                 "Verified Buyer"
               const ratingValue = Number(review.rating ?? 5)
 

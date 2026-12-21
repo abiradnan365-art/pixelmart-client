@@ -19,6 +19,7 @@ import {
 } from "lucide-react"
 
 import { authClient } from "@/lib/auth-client"
+import { ProductReviews } from "@/components/product-reviews"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
@@ -39,6 +40,7 @@ type ProductRecord = {
   tags?: string[]
   sellerName?: string
   rating?: number | string
+  reviewCount?: number | string
   totalSales?: number | string
   createdAt?: string
 }
@@ -775,6 +777,33 @@ export function ProductDetails({
           </CardContent>
         </div>
       </Card>
+
+      <ProductReviews
+        key={String(product._id ?? productId)}
+        productId={String(product._id ?? productId)}
+        productTitle={title}
+        rating={Number.isFinite(rating) ? rating : 0}
+        reviewCount={Number(product.reviewCount ?? 0)}
+        sessionPending={isSessionPending}
+        isGuest={isGuest}
+        isBuyer={isBuyer}
+        isRestrictedRole={isRestrictedRole}
+        role={role}
+        buyerEmail={buyerEmail}
+        hasPurchased={isBuyer && ownedDownloadUrl !== null}
+        isCheckingPurchase={isCheckingOwnership}
+        onRatingUpdate={(nextRating, nextReviewCount) => {
+          setProduct((current) =>
+            current
+              ? {
+                  ...current,
+                  rating: nextRating,
+                  reviewCount: nextReviewCount,
+                }
+              : current,
+          )
+        }}
+      />
 
       {relatedProducts.length > 0 ? (
         <section aria-labelledby="related-products-heading" className="space-y-5">
