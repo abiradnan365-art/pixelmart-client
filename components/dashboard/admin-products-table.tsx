@@ -65,6 +65,8 @@ const STATUS_TABS: readonly { label: string; value: StatusFilter }[] = [
 ]
 
 const priceFormatter = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
 })

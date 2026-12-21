@@ -6,8 +6,11 @@ import { useEffect, useState } from "react"
 import {
   AlertCircle,
   ArrowLeft,
+  CheckCircle2,
+  Download,
   ImageIcon,
   Info,
+  Loader2,
   PackageSearch,
   RefreshCw,
   ShoppingBag,
@@ -45,6 +48,8 @@ type ProductsListResponse = {
 }
 
 const priceFormatter = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
 })
@@ -307,7 +312,13 @@ function RelatedProductCard({ product }: { product: ProductRecord }) {
   )
 }
 
-export function ProductDetails({ productId }: { productId: string }) {
+export function ProductDetails({
+  productId,
+  initialCanceled = false,
+}: {
+  productId: string
+  initialCanceled?: boolean
+}) {
   const router = useRouter()
   const { data: session, isPending: isSessionPending } = authClient.useSession()
 
@@ -317,7 +328,10 @@ export function ProductDetails({ productId }: { productId: string }) {
   const [notFound, setNotFound] = useState(false)
   const [error, setError] = useState("")
   const [reloadKey, setReloadKey] = useState(0)
-  const [checkoutMessage, setCheckoutMessage] = useState("")
+  const [checkoutError, setCheckoutError] = useState("")
+  const [isCheckingOut, setIsCheckingOut] = useState(false)
+  const [ownedDownloadUrl, setOwnedDownloadUrl] = useState<string | null>(null)
+  const [isCheckingOwnership, setIsCheckingOwnership] = useState(false)
   const [imageFailed, setImageFailed] = useState(false)
 
   useEffect(() => {
@@ -328,7 +342,7 @@ export function ProductDetails({ productId }: { productId: string }) {
       setIsLoading(true)
       setNotFound(false)
       setError("")
-      setCheckoutMessage("")
+      setCheckoutError("")
       setImageFailed(false)
 
       try {
@@ -416,6 +430,56 @@ export function ProductDetails({ productId }: { productId: string }) {
     }
   }, [productId, reloadKey])
 
+  const sessionUser = session?.user as
+    | { role?: string | null; name?: string | null; email?: string | null }
+    | undefined
+  const isGuest = !isSessionPending && !sessionUser
+  const role = resolveUserRole(sessionUser?.role)
+  const buyerEmail = sessionUser?.email?.trim().toLowerCase() || ""
+  const isBuyer = !isSessionPending && Boolean(sessionUser) && role === "buyer"
+  const isRestrictedRole =
+    !isSessionPending &&
+    Boolean(sessionUser) &&
+    (role === "seller" || role === "admin")
+
+  useEffect(() => {
+    if (!isBuyer || !buyerEmail || !product?._id) return
+
+    const controller = new AbortController()
+    let active = true
+
+    async function checkOwnership() {
+      setIsCheckingOwnership(true)
+      try {
+        const res = await fetch(
+          `${API_BASE_URL}/api/orders/mine?email=${encodeURIComponent(buyerEmail)}`,
+          { method: "GET", signal: controller.signal },
+        )
+        if (!res.ok) return
+        const orders = (await res.json().catch(() => [])) as Array<{
+          productId?: string
+          downloadFileUrl?: string
+        }>
+        if (!active || !Array.isArray(orders)) return
+        const match = orders.find(
+          (order) => String(order.productId) === String(product?._id),
+        )
+        setOwnedDownloadUrl(match ? match.downloadFileUrl || "" : null)
+      } catch {
+        // Ignore abort/network errors for ownership check
+      } finally {
+        if (active) setIsCheckingOwnership(false)
+      }
+    }
+
+    checkOwnership()
+
+    return () => {
+      active = false
+      controller.abort()
+    }
+  }, [buyerEmail, isBuyer, product?._id])
+
   if (isLoading) {
     return <ProductDetailsSkeleton />
   }
@@ -447,29 +511,50 @@ export function ProductDetails({ productId }: { productId: string }) {
     ? product.tags.map((t) => String(t).trim()).filter(Boolean)
     : []
 
-  const sessionUser = session?.user as
-    | { role?: string | null; name?: string | null }
-    | undefined
-  const isGuest = !isSessionPending && !sessionUser
-  const role = resolveUserRole(sessionUser?.role)
-  const isRestrictedRole =
-    !isSessionPending &&
-    Boolean(sessionUser) &&
-    (role === "seller" || role === "admin")
-
-  function handleBuyNow() {
-    if (isSessionPending) return
+  async function handleBuyNow() {
+    if (isSessionPending || isCheckingOut) return
 
     if (isGuest) {
       router.push("/login")
       return
     }
 
-    if (isRestrictedRole) {
+    if (isRestrictedRole || !buyerEmail || !product?._id) {
       return
     }
 
-    setCheckoutMessage("Checkout coming soon")
+    setIsCheckingOut(true)
+    setCheckoutError("")
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/checkout`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: buyerEmail,
+          productId: String(product._id),
+        }),
+      })
+
+      const payload = (await response.json().catch(() => null)) as
+        | { url?: string; message?: string }
+        | null
+
+      if (!response.ok || !payload?.url) {
+        throw new Error(
+          payload?.message || "Could not start Stripe checkout.",
+        )
+      }
+
+      window.location.href = payload.url
+    } catch (err) {
+      setCheckoutError(
+        err instanceof Error
+          ? err.message
+          : "Something went wrong while starting checkout.",
+      )
+      setIsCheckingOut(false)
+    }
   }
 
   return (
@@ -592,16 +677,60 @@ export function ProductDetails({ productId }: { productId: string }) {
               </div>
 
               <div className="space-y-3">
-                <Button
-                  type="button"
-                  size="lg"
-                  disabled={isSessionPending || isRestrictedRole}
-                  onClick={handleBuyNow}
-                  className="h-12 w-full gap-2 rounded-xl bg-[#5b3df2] text-[14.5px] font-bold text-white shadow-[0_14px_28px_-14px_rgba(91,61,242,0.85)] transition-all hover:bg-[#4f32e9] disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  <ShoppingBag aria-hidden="true" className="size-4" />
-                  {isSessionPending ? "Checking account…" : "Buy Now"}
-                </Button>
+                {isBuyer && ownedDownloadUrl !== null ? (
+                  <div className="space-y-2.5">
+                    {ownedDownloadUrl ? (
+                      <a
+                        href={ownedDownloadUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 text-[14.5px] font-bold text-white shadow-[0_14px_28px_-14px_rgba(5,150,105,0.85)] transition-all hover:bg-emerald-700"
+                      >
+                        <Download aria-hidden="true" className="size-4" />
+                        Download
+                      </a>
+                    ) : (
+                      <Button
+                        type="button"
+                        size="lg"
+                        disabled
+                        className="h-12 w-full gap-2 rounded-xl bg-emerald-600 text-[14.5px] font-bold text-white opacity-70"
+                      >
+                        <Download aria-hidden="true" className="size-4" />
+                        Download unavailable
+                      </Button>
+                    )}
+                    <p className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-[12.5px] font-semibold text-emerald-800">
+                      <CheckCircle2 aria-hidden="true" className="size-4 shrink-0" />
+                      <span>You already own this product.</span>
+                    </p>
+                  </div>
+                ) : (
+                  <Button
+                    type="button"
+                    size="lg"
+                    disabled={
+                      isSessionPending ||
+                      isRestrictedRole ||
+                      isCheckingOut ||
+                      isCheckingOwnership
+                    }
+                    onClick={handleBuyNow}
+                    className="h-12 w-full gap-2 rounded-xl bg-[#5b3df2] text-[14.5px] font-bold text-white shadow-[0_14px_28px_-14px_rgba(91,61,242,0.85)] transition-all hover:bg-[#4f32e9] disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    {isCheckingOut ? (
+                      <>
+                        <Loader2 aria-hidden="true" className="size-4 animate-spin" />
+                        Redirecting to Stripe…
+                      </>
+                    ) : (
+                      <>
+                        <ShoppingBag aria-hidden="true" className="size-4" />
+                        {isSessionPending ? "Checking account…" : "Buy Now"}
+                      </>
+                    )}
+                  </Button>
+                )}
 
                 {isRestrictedRole ? (
                   <p
@@ -619,13 +748,26 @@ export function ProductDetails({ productId }: { productId: string }) {
                   </p>
                 ) : null}
 
-                {checkoutMessage ? (
+                {initialCanceled ? (
                   <p
                     role="status"
-                    className="flex items-center gap-2 rounded-xl border border-[#dcd5fb] bg-[#f4f1ff] px-3.5 py-2.5 text-[13px] font-semibold text-[#4f32e9]"
+                    className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-[13px] font-medium text-amber-800"
                   >
                     <Info aria-hidden="true" className="size-4 shrink-0" />
-                    <span>{checkoutMessage}</span>
+                    <span>
+                      Checkout was canceled. You can try again whenever you&apos;re
+                      ready.
+                    </span>
+                  </p>
+                ) : null}
+
+                {checkoutError ? (
+                  <p
+                    role="alert"
+                    className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-[13px] font-medium text-red-700"
+                  >
+                    <AlertCircle aria-hidden="true" className="size-4 shrink-0" />
+                    <span>{checkoutError}</span>
                   </p>
                 ) : null}
               </div>
