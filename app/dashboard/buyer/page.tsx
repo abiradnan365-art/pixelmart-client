@@ -1,5 +1,5 @@
-import { DashboardOverview } from "@/components/dashboard/dashboard-overview"
+import { BuyerOverview } from "@/components/dashboard/buyer-overview"
 
 export default function BuyerDashboardPage() {
-  return <DashboardOverview role="buyer" />
+  return <BuyerOverview />
 }
