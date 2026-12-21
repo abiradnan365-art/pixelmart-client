@@ -20,6 +20,8 @@ import {
 
 import { authClient } from "@/lib/auth-client"
 import { ProductReviews } from "@/components/product-reviews"
+import { WishlistButton } from "@/components/wishlist-button"
+import { WishlistProvider } from "@/components/wishlist-provider"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
@@ -314,7 +316,7 @@ function RelatedProductCard({ product }: { product: ProductRecord }) {
   )
 }
 
-export function ProductDetails({
+function ProductDetailsContent({
   productId,
   initialCanceled = false,
 }: {
@@ -734,6 +736,12 @@ export function ProductDetails({
                   </Button>
                 )}
 
+                <WishlistButton
+                  productId={String(product._id ?? productId)}
+                  productTitle={title}
+                  labeled
+                />
+
                 {isRestrictedRole ? (
                   <p
                     role="note"
@@ -838,5 +846,16 @@ export function ProductDetails({
         </section>
       ) : null}
     </div>
+  )
+}
+
+export function ProductDetails(props: {
+  productId: string
+  initialCanceled?: boolean
+}) {
+  return (
+    <WishlistProvider>
+      <ProductDetailsContent {...props} />
+    </WishlistProvider>
   )
 }

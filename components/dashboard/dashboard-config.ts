@@ -138,7 +138,7 @@ export const dashboardSections = {
     description: "Keep the products you love close by for later.",
     emptyTitle: "Your wishlist is empty",
     emptyDescription:
-      "Products you save will appear here once the wishlist API is connected.",
+      "Tap the heart on any approved product to save it here for later.",
     icon: Heart,
   },
   "/dashboard/buyer/reviews": {

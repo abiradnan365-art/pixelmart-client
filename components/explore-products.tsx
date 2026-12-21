@@ -30,6 +30,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import { WishlistButton } from "@/components/wishlist-button"
+import { WishlistProvider } from "@/components/wishlist-provider"
 import { Skeleton } from "@/components/ui/skeleton"
 
 const API_BASE_URL = (
@@ -327,94 +329,102 @@ export function ProductCard({ product }: { product: ExploreProduct }) {
   const salesLabel = Number.isFinite(totalSales) && totalSales === 1 ? "sale" : "sales"
 
   return (
-    <Link
-      href={`/products/${encodeURIComponent(productId)}`}
-      prefetch={false}
-      className="group block h-full rounded-[18px] outline-none focus-visible:ring-3 focus-visible:ring-[#5b3df2]/35 focus-visible:ring-offset-3"
-    >
-      <Card className="flex h-full flex-col overflow-hidden rounded-[18px] border border-[#e8ebf5] bg-white py-0 shadow-[0_16px_34px_-28px_rgba(15,23,42,0.38)] ring-0 transition-[transform,border-color,box-shadow] duration-300 ease-out group-hover:-translate-y-1 group-hover:border-[#d8d2fa] group-hover:shadow-[0_24px_42px_-26px_rgba(91,61,242,0.38)]">
-        <div className="relative aspect-[16/10] overflow-hidden border-b border-[#eef1f7] bg-[linear-gradient(135deg,#f3f0ff_0%,#f8f7fd_55%,#eef4ff_100%)]">
-          <ImageIcon
-            aria-hidden="true"
-            className="absolute top-1/2 left-1/2 size-9 -translate-x-1/2 -translate-y-1/2 text-[#b9b2e6]"
-            strokeWidth={1.6}
-          />
-          {image ? (
-            // eslint-disable-next-line @next/next/no-img-element -- product thumbnails can use any hosted URL
-            <img
-              src={image}
-              alt={`${title} thumbnail`}
-              loading="lazy"
-              className="absolute inset-0 size-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.035]"
-              onError={(event) => {
-                event.currentTarget.style.display = "none"
-              }}
+    <article className="relative h-full">
+      <Link
+        href={`/products/${encodeURIComponent(productId)}`}
+        prefetch={false}
+        className="group block h-full rounded-[18px] outline-none focus-visible:ring-3 focus-visible:ring-[#5b3df2]/35 focus-visible:ring-offset-3"
+      >
+        <Card className="flex h-full flex-col overflow-hidden rounded-[18px] border border-[#e8ebf5] bg-white py-0 shadow-[0_16px_34px_-28px_rgba(15,23,42,0.38)] ring-0 transition-[transform,border-color,box-shadow] duration-300 ease-out group-hover:-translate-y-1 group-hover:border-[#d8d2fa] group-hover:shadow-[0_24px_42px_-26px_rgba(91,61,242,0.38)]">
+          <div className="relative aspect-[16/10] overflow-hidden border-b border-[#eef1f7] bg-[linear-gradient(135deg,#f3f0ff_0%,#f8f7fd_55%,#eef4ff_100%)]">
+            <ImageIcon
+              aria-hidden="true"
+              className="absolute top-1/2 left-1/2 size-9 -translate-x-1/2 -translate-y-1/2 text-[#b9b2e6]"
+              strokeWidth={1.6}
             />
-          ) : null}
-          <Badge
-            variant="outline"
-            className="absolute top-3 left-3 h-6 rounded-full border-[#e6e1ff] bg-white/95 px-2.5 text-[10.5px] font-bold tracking-[0.01em] text-[#5b3df2] shadow-[0_4px_10px_-6px_rgba(15,23,42,0.28)] backdrop-blur-sm"
-          >
-            {category}
-          </Badge>
-        </div>
-
-        <CardContent className="flex flex-1 flex-col px-4 pt-4 pb-4">
-          <h2 className="line-clamp-2 text-[15px] leading-[1.38] font-bold tracking-[-0.015em] text-[#101828] transition-colors duration-200 group-hover:text-[#4f32e9]">
-            {title}
-          </h2>
-
-          <div className="mt-2.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11.5px] font-medium text-[#667187]">
-            <span className="inline-flex items-center gap-1">
-              <Star
-                aria-hidden="true"
-                className="size-3.5 fill-[#f59e0b] text-[#f59e0b]"
+            {image ? (
+              // eslint-disable-next-line @next/next/no-img-element -- product thumbnails can use any hosted URL
+              <img
+                src={image}
+                alt={`${title} thumbnail`}
+                loading="lazy"
+                className="absolute inset-0 size-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.035]"
+                onError={(event) => {
+                  event.currentTarget.style.display = "none"
+                }}
               />
-              <span className="font-semibold text-[#344054]">
-                {formatRating(Number.isFinite(rating) ? rating : 0)}
-              </span>
-            </span>
-            <span aria-hidden="true" className="size-1 rounded-full bg-[#cbd3e1]" />
-            <span>
-              {formatTotalSales(totalSales)} {salesLabel}
-            </span>
+            ) : null}
+            <Badge
+              variant="outline"
+              className="absolute top-3 left-3 h-6 rounded-full border-[#e6e1ff] bg-white/95 px-2.5 text-[10.5px] font-bold tracking-[0.01em] text-[#5b3df2] shadow-[0_4px_10px_-6px_rgba(15,23,42,0.28)] backdrop-blur-sm"
+            >
+              {category}
+            </Badge>
           </div>
 
-          <div className="flex-1" aria-hidden="true" />
+          <CardContent className="flex flex-1 flex-col px-4 pt-4 pb-4">
+            <h2 className="line-clamp-2 text-[15px] leading-[1.38] font-bold tracking-[-0.015em] text-[#101828] transition-colors duration-200 group-hover:text-[#4f32e9]">
+              {title}
+            </h2>
 
-          <div className="mt-4 flex items-end justify-between gap-3 border-t border-[#eef1f7] pt-3.5">
-            <div>
-              <p className="text-[9.5px] font-bold tracking-[0.14em] text-[#8b94a7] uppercase">
-                Price
-              </p>
-              <p className="mt-1 text-[17px] leading-none font-extrabold tracking-[-0.02em] text-[#101828] tabular-nums">
-                {formatPrice(product.price)}
-              </p>
+            <div className="mt-2.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11.5px] font-medium text-[#667187]">
+              <span className="inline-flex items-center gap-1">
+                <Star
+                  aria-hidden="true"
+                  className="size-3.5 fill-[#f59e0b] text-[#f59e0b]"
+                />
+                <span className="font-semibold text-[#344054]">
+                  {formatRating(Number.isFinite(rating) ? rating : 0)}
+                </span>
+              </span>
+              <span aria-hidden="true" className="size-1 rounded-full bg-[#cbd3e1]" />
+              <span>
+                {formatTotalSales(totalSales)} {salesLabel}
+              </span>
             </div>
 
-            <div className="flex min-w-0 items-center gap-2">
-              <span
-                aria-hidden="true"
-                className="grid size-8 shrink-0 place-items-center rounded-full border border-[#e6e1ff] bg-[#f4f1ff] text-[10px] font-extrabold text-[#5b3df2]"
-              >
-                {getSellerInitials(sellerName)}
-              </span>
-              <div className="min-w-0">
+            <div className="flex-1" aria-hidden="true" />
+
+            <div className="mt-4 flex items-end justify-between gap-3 border-t border-[#eef1f7] pt-3.5">
+              <div>
                 <p className="text-[9.5px] font-bold tracking-[0.14em] text-[#8b94a7] uppercase">
-                  Seller
+                  Price
                 </p>
-                <p
-                  title={sellerName}
-                  className="mt-0.5 max-w-[112px] truncate text-[12px] leading-4 font-semibold text-[#344054] sm:max-w-[138px]"
-                >
-                  {sellerName}
+                <p className="mt-1 text-[17px] leading-none font-extrabold tracking-[-0.02em] text-[#101828] tabular-nums">
+                  {formatPrice(product.price)}
                 </p>
               </div>
+
+              <div className="flex min-w-0 items-center gap-2">
+                <span
+                  aria-hidden="true"
+                  className="grid size-8 shrink-0 place-items-center rounded-full border border-[#e6e1ff] bg-[#f4f1ff] text-[10px] font-extrabold text-[#5b3df2]"
+                >
+                  {getSellerInitials(sellerName)}
+                </span>
+                <div className="min-w-0">
+                  <p className="text-[9.5px] font-bold tracking-[0.14em] text-[#8b94a7] uppercase">
+                    Seller
+                  </p>
+                  <p
+                    title={sellerName}
+                    className="mt-0.5 max-w-[112px] truncate text-[12px] leading-4 font-semibold text-[#344054] sm:max-w-[138px]"
+                  >
+                    {sellerName}
+                  </p>
+                </div>
+              </div>
             </div>
-          </div>
-        </CardContent>
-      </Card>
-    </Link>
+          </CardContent>
+        </Card>
+      </Link>
+
+      <WishlistButton
+        productId={productId}
+        productTitle={title}
+        className="absolute top-3 right-3 z-10"
+      />
+    </article>
   )
 }
 
@@ -844,8 +854,10 @@ function ExploreProductsFallback() {
 
 export function ExploreProducts() {
   return (
-    <Suspense fallback={<ExploreProductsFallback />}>
-      <ExploreProductsContent />
-    </Suspense>
+    <WishlistProvider>
+      <Suspense fallback={<ExploreProductsFallback />}>
+        <ExploreProductsContent />
+      </Suspense>
+    </WishlistProvider>
   )
 }

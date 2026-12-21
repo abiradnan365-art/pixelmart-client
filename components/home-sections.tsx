@@ -18,6 +18,7 @@ import {
 } from "lucide-react"
 
 import { ProductCard, type ExploreProduct } from "@/components/explore-products"
+import { WishlistProvider } from "@/components/wishlist-provider"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
@@ -183,7 +184,7 @@ function SectionHeading({
   )
 }
 
-export function HomeSections() {
+function HomeSectionsContent() {
   const [data, setData] = useState<HomePayload | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState("")
@@ -619,5 +620,13 @@ export function HomeSections() {
         </section>
       ) : null}
     </div>
+  )
+}
+
+export function HomeSections() {
+  return (
+    <WishlistProvider>
+      <HomeSectionsContent />
+    </WishlistProvider>
   )
 }
