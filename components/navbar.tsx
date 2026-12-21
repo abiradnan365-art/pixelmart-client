@@ -22,13 +22,16 @@ type NavLink = {
 const primaryLinks: readonly NavLink[] = [
   { label: "Home", href: "/" },
   { label: "Explore Products", href: "/explore" },
-  { label: "Become a Seller", href: "/#sell" },
+  { label: "Become a Seller", href: "/become-seller" },
 ]
 
 function isPrimaryLinkActive(href: string, pathname: string) {
   if (href === "/") return pathname === "/"
   if (href === "/explore") {
     return pathname === "/explore" || pathname.startsWith("/products/")
+  }
+  if (href === "/become-seller") {
+    return pathname === "/become-seller"
   }
   return false
 }

@@ -13,7 +13,7 @@ type SocialLink = {
 const quickLinks: readonly FooterLink[] = [
   { label: "Home", href: "#top" },
   { label: "Explore Products", href: "#explore" },
-  { label: "Become a Seller", href: "#sell" },
+  { label: "Become a Seller", href: "/become-seller" },
   { label: "My Profile", href: "#profile" },
 ]
 
