@@ -6,13 +6,27 @@ import {
   AlertCircle,
   CalendarDays,
   ImageIcon,
+  Loader2,
   PackageOpen,
+  Pencil,
   Plus,
   RefreshCw,
+  Trash2,
 } from "lucide-react"
+import { toast } from "sonner"
 
 import { authClient } from "@/lib/auth-client"
 import { cn } from "@/lib/utils"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
@@ -304,6 +318,47 @@ export function SellerProductsList() {
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState("")
   const [reloadKey, setReloadKey] = useState(0)
+  const [productToDelete, setProductToDelete] = useState<SellerProduct | null>(
+    null,
+  )
+  const [isDeleting, setIsDeleting] = useState(false)
+
+  async function handleConfirmDelete() {
+    if (!productToDelete || !email || isDeleting) return
+
+    setIsDeleting(true)
+    const targetTitle = productToDelete.title?.trim() || "Product"
+
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}/api/products/${encodeURIComponent(String(productToDelete._id))}?email=${encodeURIComponent(email)}`,
+        {
+          method: "DELETE",
+        },
+      )
+      const data = await response.json().catch(() => null)
+
+      if (!response.ok) {
+        throw new Error(data?.message || "Could not delete product.")
+      }
+
+      setProductToDelete(null)
+      toast.success(
+        data?.mode === "soft"
+          ? `"${targetTitle}" was archived to preserve buyer order history.`
+          : `"${targetTitle}" was deleted.`,
+      )
+      setReloadKey((current) => current + 1)
+    } catch (deleteError) {
+      toast.error(
+        deleteError instanceof Error
+          ? deleteError.message
+          : "Could not delete product. Please try again.",
+      )
+    } finally {
+      setIsDeleting(false)
+    }
+  }
 
   useEffect(() => {
     if (isPending || !email) return
@@ -405,8 +460,11 @@ export function SellerProductsList() {
               <TableHead className="h-11 px-3 text-[10px] font-bold tracking-[0.12em] text-[#8b94a7] uppercase">
                 Total sales
               </TableHead>
-              <TableHead className="h-11 pr-5 pl-3 text-[10px] font-bold tracking-[0.12em] text-[#8b94a7] uppercase">
+              <TableHead className="h-11 px-3 text-[10px] font-bold tracking-[0.12em] text-[#8b94a7] uppercase">
                 Created
+              </TableHead>
+              <TableHead className="h-11 pr-5 pl-3 text-right text-[10px] font-bold tracking-[0.12em] text-[#8b94a7] uppercase">
+                Actions
               </TableHead>
             </TableRow>
           </TableHeader>
@@ -444,7 +502,7 @@ export function SellerProductsList() {
                 <TableCell className="py-3.5 px-3 text-[13px] font-semibold tabular-nums text-[#475467]">
                   {formatTotalSales(product.totalSales)}
                 </TableCell>
-                <TableCell className="py-3.5 pr-5 pl-3 text-[12.5px] text-[#667187]">
+                <TableCell className="py-3.5 px-3 text-[12.5px] text-[#667187]">
                   <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
                     <CalendarDays
                       aria-hidden="true"
@@ -452,6 +510,34 @@ export function SellerProductsList() {
                     />
                     {formatDate(product.createdAt)}
                   </span>
+                </TableCell>
+                <TableCell className="py-3.5 pr-5 pl-3 text-right">
+                  <div className="inline-flex items-center justify-end gap-1.5">
+                    <Button
+                      render={
+                        <Link
+                          href={`/dashboard/seller/products/${encodeURIComponent(String(product._id))}/edit`}
+                        />
+                      }
+                      nativeButton={false}
+                      variant="outline"
+                      size="sm"
+                      className="h-8 gap-1.5 rounded-lg border-[#dfe4ef] bg-white px-2.5 text-[12px] font-semibold text-[#344054] hover:border-[#c6bbfa] hover:bg-[#f5f3ff] hover:text-[#5b3df2]"
+                    >
+                      <Pencil aria-hidden="true" className="size-3.5" />
+                      Edit
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setProductToDelete(product)}
+                      className="h-8 gap-1.5 rounded-lg border-red-200 bg-red-50/70 px-2.5 text-[12px] font-semibold text-red-700 hover:bg-red-100 hover:text-red-800"
+                    >
+                      <Trash2 aria-hidden="true" className="size-3.5" />
+                      Delete
+                    </Button>
+                  </div>
                 </TableCell>
               </TableRow>
             ))}
@@ -515,10 +601,82 @@ export function SellerProductsList() {
                   </dd>
                 </div>
               </dl>
+
+              <div className="mt-3.5 grid grid-cols-2 gap-2">
+                <Button
+                  render={
+                    <Link
+                      href={`/dashboard/seller/products/${encodeURIComponent(String(product._id))}/edit`}
+                    />
+                  }
+                  nativeButton={false}
+                  variant="outline"
+                  size="sm"
+                  className="h-9 gap-1.5 rounded-xl border-[#dfe4ef] bg-white text-[12.5px] font-semibold text-[#344054] hover:border-[#c6bbfa] hover:bg-[#f5f3ff] hover:text-[#5b3df2]"
+                >
+                  <Pencil aria-hidden="true" className="size-3.5" />
+                  Edit
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setProductToDelete(product)}
+                  className="h-9 gap-1.5 rounded-xl border-red-200 bg-red-50/70 text-[12.5px] font-semibold text-red-700 hover:bg-red-100 hover:text-red-800"
+                >
+                  <Trash2 aria-hidden="true" className="size-3.5" />
+                  Delete
+                </Button>
+              </div>
             </CardContent>
           </Card>
         ))}
       </div>
+
+      <AlertDialog
+        open={Boolean(productToDelete)}
+        onOpenChange={(open) => {
+          if (!open && !isDeleting) {
+            setProductToDelete(null)
+          }
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete product?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {productToDelete && Number(productToDelete.totalSales ?? 0) > 0
+                ? `"${productToDelete.title || "This product"}" has existing sales, so it will be archived (hidden from public pages) to keep buyer order history and downloads working.`
+                : `Are you sure you want to delete "${productToDelete?.title || "this product"}"? This action cannot be undone if it has no paid orders.`}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel
+              disabled={isDeleting}
+              className="h-10 rounded-xl border-[#dfe4ef] px-4 text-[13px] font-semibold text-[#475467]"
+            >
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction
+              disabled={isDeleting}
+              onClick={(event) => {
+                event.preventDefault()
+                void handleConfirmDelete()
+              }}
+              className="h-10 gap-2 rounded-xl bg-red-600 px-4 text-[13px] font-bold text-white hover:bg-red-700"
+            >
+              {isDeleting ? (
+                <>
+                  <Loader2 aria-hidden="true" className="size-4 animate-spin" />
+                  Deleting…
+                </>
+              ) : (
+                "Delete Product"
+              )}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   )
 }

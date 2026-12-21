@@ -7,6 +7,7 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  UserRound,
   X,
   Zap,
 } from "lucide-react"
@@ -46,6 +47,7 @@ type AccountRole = keyof typeof accountRoles
 
 type AccountUser = {
   name?: string | null
+  email?: string | null
   image?: string | null
   role?: string | null
 }
@@ -212,12 +214,14 @@ function ProfileButton({
 }
 
 function ProfileMenu({
+  user,
   role,
   isSigningOut,
   mobile = false,
   onNavigate,
   onSignOut,
 }: {
+  user: AccountUser
   role: AccountRole
   isSigningOut: boolean
   mobile?: boolean
@@ -225,6 +229,8 @@ function ProfileMenu({
   onSignOut: () => void
 }) {
   const config = accountRoles[role]
+  const displayName = user.name?.trim() || "User"
+  const displayEmail = user.email?.trim() || ""
 
   return (
     <div
@@ -234,9 +240,33 @@ function ProfileMenu({
         "rounded-2xl border border-[#e5e9f2] bg-white p-1.5 shadow-[0_22px_48px_-22px_rgba(15,23,42,0.3)]",
         mobile
           ? "mt-2 w-full"
-          : "absolute top-[calc(100%+9px)] right-0 z-50 w-52",
+          : "absolute top-[calc(100%+9px)] right-0 z-50 w-60",
       )}
     >
+      <div className="px-3 py-2.5">
+        <p className="truncate text-[13.5px] font-bold text-[#0f172a]">
+          {displayName}
+        </p>
+        {displayEmail ? (
+          <p className="mt-0.5 truncate text-[12px] font-medium text-[#667187]">
+            {displayEmail}
+          </p>
+        ) : null}
+      </div>
+      <div className="my-1 h-px bg-[#eef1f7]" />
+      <Link
+        href="/profile"
+        role="menuitem"
+        onClick={onNavigate}
+        className="flex h-10 items-center gap-2.5 rounded-xl px-3 text-[13px] font-semibold text-[#1c2638] transition-colors outline-none hover:bg-[#f4f5fb] hover:text-[#5b3df2] focus-visible:bg-[#f4f5fb] focus-visible:text-[#5b3df2]"
+      >
+        <UserRound
+          aria-hidden="true"
+          className="size-4 text-[#6f7b92]"
+          strokeWidth={1.9}
+        />
+        My Profile
+      </Link>
       <Link
         href={config.dashboardHref}
         role="menuitem"
@@ -248,7 +278,7 @@ function ProfileMenu({
           className="size-4 text-[#6f7b92]"
           strokeWidth={1.9}
         />
-        Dashboard
+        {config.label} Dashboard
       </Link>
       <div className="my-1 h-px bg-[#eef1f7]" />
       <button
@@ -256,11 +286,11 @@ function ProfileMenu({
         role="menuitem"
         onClick={onSignOut}
         disabled={isSigningOut}
-        className="flex h-10 w-full items-center gap-2.5 rounded-xl px-3 text-left text-[13px] font-semibold text-[#1c2638] transition-colors outline-none hover:bg-[#fff1f1] hover:text-[#c53030] focus-visible:bg-[#fff1f1] focus-visible:text-[#c53030] disabled:cursor-not-allowed disabled:opacity-60"
+        className="flex h-10 w-full items-center gap-2.5 rounded-xl px-3 text-left text-[13px] font-semibold text-[#dc2626] transition-colors outline-none hover:bg-[#fff1f1] hover:text-[#b91c1c] focus-visible:bg-[#fff1f1] focus-visible:text-[#b91c1c] disabled:cursor-not-allowed disabled:opacity-60"
       >
         <LogOut
           aria-hidden="true"
-          className="size-4 text-[#6f7b92]"
+          className="size-4 text-[#dc2626]"
           strokeWidth={1.9}
         />
         {isSigningOut ? "Logging out..." : "Logout"}
@@ -449,6 +479,7 @@ export function Navbar() {
                 />
                 {profileOpen ? (
                   <ProfileMenu
+                    user={user}
                     role={role}
                     isSigningOut={isSigningOut}
                     onNavigate={() => setProfileOpen(false)}
@@ -560,6 +591,7 @@ export function Navbar() {
                 />
                 {profileOpen ? (
                   <ProfileMenu
+                    user={user}
                     role={role}
                     isSigningOut={isSigningOut}
                     mobile
