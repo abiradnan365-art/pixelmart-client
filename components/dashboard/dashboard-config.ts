@@ -178,7 +178,7 @@ export const dashboardSections = {
     description: "Manage buyer and seller accounts across PixelMart.",
     emptyTitle: "No users to display",
     emptyDescription:
-      "User records will appear here once the admin users API is connected.",
+      "Buyer, seller, and admin accounts will appear here once users register.",
     icon: Users,
   },
   "/dashboard/admin/sellers": {
@@ -218,7 +218,7 @@ export const dashboardSections = {
     description: "Moderate product reviews from buyers.",
     emptyTitle: "No reviews yet",
     emptyDescription:
-      "Product reviews will appear here for moderation.",
+      "Buyer reviews will appear here once customers rate their purchases.",
     icon: Star,
   },
 } satisfies Record<string, DashboardSection>
