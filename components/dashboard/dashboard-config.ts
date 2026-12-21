@@ -202,7 +202,7 @@ export const dashboardSections = {
     description: "Monitor orders and fulfillment across the marketplace.",
     emptyTitle: "No orders yet",
     emptyDescription:
-      "Marketplace orders will appear here once the orders API is connected.",
+      "Marketplace orders will appear here as buyers complete checkout.",
     icon: ShoppingBag,
   },
   "/dashboard/admin/payments": {
@@ -210,7 +210,7 @@ export const dashboardSections = {
     description: "Review payment records and payout status.",
     emptyTitle: "No payments yet",
     emptyDescription:
-      "Payment records will appear here once the payment API is connected.",
+      "Payment records will appear here after buyers complete checkout.",
     icon: CreditCard,
   },
   "/dashboard/admin/reviews": {

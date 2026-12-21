@@ -1,5 +1,5 @@
-import { DashboardOverview } from "@/components/dashboard/dashboard-overview"
+import { AdminOverview } from "@/components/dashboard/admin-overview"
 
 export default function AdminDashboardPage() {
-  return <DashboardOverview role="admin" />
+  return <AdminOverview />
 }
