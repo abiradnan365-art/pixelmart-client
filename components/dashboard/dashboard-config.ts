@@ -82,6 +82,7 @@ export const dashboardConfig = {
       { title: "Products", href: "/dashboard/seller/products", icon: Package },
       { title: "Sales", href: "/dashboard/seller/sales", icon: TrendingUp },
       { title: "Earnings", href: "/dashboard/seller/earnings", icon: Wallet },
+      { title: "Reviews", href: "/dashboard/seller/reviews", icon: Star },
     ],
     stats: [
       { label: "Products", icon: Package },
@@ -172,6 +173,14 @@ export const dashboardSections = {
     emptyDescription:
       "Earnings and payout details will appear here after your first completed sale.",
     icon: Wallet,
+  },
+  "/dashboard/seller/reviews": {
+    title: "Reviews",
+    description: "See what buyers are saying about your products.",
+    emptyTitle: "No reviews yet",
+    emptyDescription:
+      "Reviews from buyers who purchased your products will appear here.",
+    icon: Star,
   },
   "/dashboard/admin/users": {
     title: "Users",
