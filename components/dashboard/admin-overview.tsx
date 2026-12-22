@@ -30,6 +30,7 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
+import { AdminRevenueChart } from "./admin-revenue-chart"
 import { dashboardConfig } from "./dashboard-config"
 
 const API_BASE_URL = (
@@ -309,7 +310,15 @@ function SectionEmptyState({
   )
 }
 
-function AdminOverviewContent({ stats }: { stats: AdminOverviewStats }) {
+function AdminOverviewContent({
+  stats,
+  adminEmail,
+  refreshKey,
+}: {
+  stats: AdminOverviewStats
+  adminEmail: string
+  refreshKey: number
+}) {
   const recentOrders = stats.recentOrders ?? []
   const topProducts = stats.topProducts ?? []
   const topSellers = stats.topSellers ?? []
@@ -420,6 +429,8 @@ function AdminOverviewContent({ stats }: { stats: AdminOverviewStats }) {
           )
         })}
       </div>
+
+      <AdminRevenueChart adminEmail={adminEmail} refreshKey={refreshKey} />
 
       <Card className="mt-5 border border-[#e8ebf5] bg-white py-0 shadow-[0_18px_44px_-36px_rgba(15,23,42,0.45)] ring-0">
         <CardHeader className="border-b border-[#eef1f7] bg-[#fbfcff] px-5 py-4">
@@ -783,7 +794,11 @@ export function AdminOverview() {
           onRetry={() => setReloadKey((current) => current + 1)}
         />
       ) : (
-        <AdminOverviewContent stats={stats} />
+        <AdminOverviewContent
+          stats={stats}
+          adminEmail={adminEmail}
+          refreshKey={reloadKey}
+        />
       )}
     </section>
   )
