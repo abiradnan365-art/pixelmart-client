@@ -10,11 +10,23 @@ import {
   Loader2,
   PackageOpen,
   RefreshCw,
+  Star,
+  Trash2,
   X,
 } from "lucide-react"
+import { toast } from "sonner"
 
 import { authClient } from "@/lib/auth-client"
 import { cn } from "@/lib/utils"
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
@@ -42,6 +54,7 @@ type AdminProduct = {
   price?: number | string
   image?: string
   status?: string
+  featured?: boolean
   sellerName?: string
   sellerEmail?: string
   createdAt?: string
@@ -141,6 +154,21 @@ function ProductStatusBadge({ status }: { status?: string }) {
         className={cn("size-1.5 rounded-full", meta.dotClassName)}
       />
       {meta.label}
+    </Badge>
+  )
+}
+
+function ProductFeaturedBadge() {
+  return (
+    <Badge
+      variant="outline"
+      className="h-5 gap-1 rounded-full border-amber-200 bg-amber-50 px-2 text-[10.5px] font-bold text-amber-700"
+    >
+      <Star
+        aria-hidden="true"
+        className="size-3 fill-amber-500 text-amber-500"
+      />
+      Featured
     </Badge>
   )
 }
@@ -362,6 +390,11 @@ export function AdminProductsTable() {
   const [reloadKey, setReloadKey] = useState(0)
   const [pendingAction, setPendingAction] = useState<PendingAction | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [productToDelete, setProductToDelete] = useState<AdminProduct | null>(
+    null,
+  )
+  const [isDeleting, setIsDeleting] = useState(false)
+  const [featureBusyId, setFeatureBusyId] = useState<string | null>(null)
   const [feedback, setFeedback] = useState<ActionFeedback | null>(null)
 
   useEffect(() => {
@@ -455,23 +488,128 @@ export function AdminProductsTable() {
       }
 
       const productTitle = product.title?.trim() || "Product"
+      const successMessage =
+        payload?.message || `"${productTitle}" was ${nextStatus}.`
       setPendingAction(null)
       setFeedback({
         type: "success",
-        message: `"${productTitle}" was ${nextStatus}.`,
+        message: successMessage,
       })
+      toast.success(successMessage)
       setReloadKey((current) => current + 1)
     } catch (err) {
+      const errorMessage =
+        err instanceof Error
+          ? err.message
+          : "Failed to update product status."
       setPendingAction(null)
       setFeedback({
         type: "error",
-        message:
-          err instanceof Error
-            ? err.message
-            : "Failed to update product status.",
+        message: errorMessage,
       })
+      toast.error(errorMessage)
     } finally {
       setIsSubmitting(false)
+    }
+  }
+
+  async function handleToggleFeatured(product: AdminProduct) {
+    if (!adminEmail || featureBusyId) return
+
+    const productId = String(product._id)
+    const isCurrentlyFeatured = product.featured === true
+    const nextFeatured = !isCurrentlyFeatured
+    const productTitle = product.title?.trim() || "Product"
+
+    setFeatureBusyId(productId)
+    setFeedback(null)
+
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}/api/admin/products/${encodeURIComponent(productId)}/featured`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            email: adminEmail,
+            featured: nextFeatured,
+          }),
+        },
+      )
+
+      const payload = (await response.json().catch(() => null)) as
+        | { message?: string; featured?: boolean }
+        | null
+
+      if (!response.ok) {
+        throw new Error(
+          payload?.message || "Failed to update product featured status.",
+        )
+      }
+
+      const successMessage =
+        payload?.message ||
+        `"${productTitle}" was ${nextFeatured ? "added to featured" : "removed from featured"}.`
+      toast.success(successMessage)
+      setFeedback({ type: "success", message: successMessage })
+      setReloadKey((current) => current + 1)
+    } catch (err) {
+      const errorMessage =
+        err instanceof Error
+          ? err.message
+          : "Failed to update product featured status."
+      toast.error(errorMessage)
+      setFeedback({ type: "error", message: errorMessage })
+    } finally {
+      setFeatureBusyId(null)
+    }
+  }
+
+  async function handleConfirmDelete() {
+    if (!productToDelete || !adminEmail || isDeleting) return
+
+    const productId = String(productToDelete._id)
+    const productTitle = productToDelete.title?.trim() || "Product"
+
+    setIsDeleting(true)
+    setFeedback(null)
+
+    try {
+      const params = new URLSearchParams({ email: adminEmail })
+      const response = await fetch(
+        `${API_BASE_URL}/api/admin/products/${encodeURIComponent(productId)}?${params.toString()}`,
+        {
+          method: "DELETE",
+        },
+      )
+
+      const payload = (await response.json().catch(() => null)) as
+        | { message?: string; mode?: string }
+        | null
+
+      if (!response.ok) {
+        throw new Error(payload?.message || "Failed to delete product.")
+      }
+
+      const successMessage =
+        payload?.message ||
+        (payload?.mode === "soft"
+          ? `"${productTitle}" was archived to preserve buyer history and downloads.`
+          : `"${productTitle}" was deleted permanently.`)
+
+      setProductToDelete(null)
+      toast.success(successMessage)
+      setFeedback({ type: "success", message: successMessage })
+      setReloadKey((current) => current + 1)
+    } catch (err) {
+      const errorMessage =
+        err instanceof Error ? err.message : "Failed to delete product."
+      toast.error(errorMessage)
+      setFeedback({ type: "error", message: errorMessage })
+    } finally {
+      setIsDeleting(false)
     }
   }
 
@@ -631,6 +769,9 @@ export function AdminProductsTable() {
                     .toLowerCase()
                   const isApproved = normalizedStatus === "approved"
                   const isRejected = normalizedStatus === "rejected"
+                  const isFeatured = product.featured === true
+                  const isFeatureUpdating =
+                    featureBusyId === String(product._id)
 
                   return (
                     <TableRow
@@ -650,6 +791,11 @@ export function AdminProductsTable() {
                             >
                               {product.title?.trim() || "Untitled product"}
                             </p>
+                            {isFeatured ? (
+                              <div className="mt-1">
+                                <ProductFeaturedBadge />
+                              </div>
+                            ) : null}
                           </div>
                         </div>
                       </TableCell>
@@ -681,7 +827,7 @@ export function AdminProductsTable() {
                         {formatDate(product.createdAt)}
                       </TableCell>
                       <TableCell className="px-5 py-3.5 text-right">
-                        <div className="inline-flex items-center justify-end gap-2">
+                        <div className="flex flex-wrap items-center justify-end gap-1.5">
                           <Button
                             type="button"
                             size="sm"
@@ -713,6 +859,54 @@ export function AdminProductsTable() {
                             <X aria-hidden="true" className="size-3.5" />
                             Reject
                           </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            disabled={!isApproved || isFeatureUpdating}
+                            title={
+                              !isApproved
+                                ? "Only approved products can be featured."
+                                : isFeatured
+                                  ? "Remove from homepage featured"
+                                  : "Add to homepage featured"
+                            }
+                            onClick={() => void handleToggleFeatured(product)}
+                            className={cn(
+                              "h-8 gap-1 rounded-lg px-2.5 text-[12px] font-semibold",
+                              isFeatured
+                                ? "border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100 hover:text-amber-800"
+                                : "border-[#dfe4ef] bg-white text-[#475467] hover:border-amber-200 hover:bg-amber-50 hover:text-amber-700",
+                            )}
+                          >
+                            {isFeatureUpdating ? (
+                              <Loader2
+                                aria-hidden="true"
+                                className="size-3.5 animate-spin"
+                              />
+                            ) : (
+                              <Star
+                                aria-hidden="true"
+                                className={cn(
+                                  "size-3.5",
+                                  isFeatured &&
+                                    "fill-amber-500 text-amber-500",
+                                )}
+                              />
+                            )}
+                            {isFeatured ? "Unfeature" : "Feature"}
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={() => setProductToDelete(product)}
+                            title={`Delete ${product.title?.trim() || "product"}`}
+                            className="h-8 gap-1 rounded-lg border-red-200 bg-red-50/70 px-2.5 text-[12px] font-semibold text-red-700 hover:bg-red-100 hover:text-red-800"
+                          >
+                            <Trash2 aria-hidden="true" className="size-3.5" />
+                            Delete
+                          </Button>
                         </div>
                       </TableCell>
                     </TableRow>
@@ -729,6 +923,8 @@ export function AdminProductsTable() {
                 .toLowerCase()
               const isApproved = normalizedStatus === "approved"
               const isRejected = normalizedStatus === "rejected"
+              const isFeatured = product.featured === true
+              const isFeatureUpdating = featureBusyId === String(product._id)
 
               return (
                 <Card
@@ -752,7 +948,10 @@ export function AdminProductsTable() {
                           </p>
                         </div>
                       </div>
-                      <ProductStatusBadge status={product.status} />
+                      <div className="flex shrink-0 flex-col items-end gap-1.5">
+                        <ProductStatusBadge status={product.status} />
+                        {isFeatured ? <ProductFeaturedBadge /> : null}
+                      </div>
                     </div>
 
                     <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#eef1f7] pt-3 text-[12.5px]">
@@ -803,6 +1002,53 @@ export function AdminProductsTable() {
                         <X aria-hidden="true" className="size-3.5" />
                         Reject
                       </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        disabled={!isApproved || isFeatureUpdating}
+                        title={
+                          !isApproved
+                            ? "Only approved products can be featured."
+                            : isFeatured
+                              ? "Remove from homepage featured"
+                              : "Add to homepage featured"
+                        }
+                        onClick={() => void handleToggleFeatured(product)}
+                        className={cn(
+                          "h-9 gap-1.5 rounded-xl text-[12.5px] font-semibold",
+                          isFeatured
+                            ? "border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100 hover:text-amber-800"
+                            : "border-[#dfe4ef] bg-white text-[#475467] hover:border-amber-200 hover:bg-amber-50 hover:text-amber-700",
+                        )}
+                      >
+                        {isFeatureUpdating ? (
+                          <Loader2
+                            aria-hidden="true"
+                            className="size-3.5 animate-spin"
+                          />
+                        ) : (
+                          <Star
+                            aria-hidden="true"
+                            className={cn(
+                              "size-3.5",
+                              isFeatured && "fill-amber-500 text-amber-500",
+                            )}
+                          />
+                        )}
+                        {isFeatured ? "Unfeature" : "Feature"}
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setProductToDelete(product)}
+                        title={`Delete ${product.title?.trim() || "product"}`}
+                        className="h-9 gap-1.5 rounded-xl border-red-200 bg-red-50/70 text-[12.5px] font-semibold text-red-700 hover:bg-red-100 hover:text-red-800"
+                      >
+                        <Trash2 aria-hidden="true" className="size-3.5" />
+                        Delete
+                      </Button>
                     </div>
                   </CardContent>
                 </Card>
@@ -820,6 +1066,53 @@ export function AdminProductsTable() {
           onConfirm={handleConfirmStatusChange}
         />
       ) : null}
+
+      <AlertDialog
+        open={Boolean(productToDelete)}
+        onOpenChange={(open) => {
+          if (!open && !isDeleting) setProductToDelete(null)
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <span className="grid size-11 place-items-center rounded-xl bg-red-50 text-red-600">
+              <Trash2 aria-hidden="true" className="size-5" />
+            </span>
+            <AlertDialogTitle>Delete this product?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {`Are you sure you want to delete "${
+                productToDelete?.title?.trim() || "this product"
+              }"? If it has paid orders, it will be soft-deleted (archived and hidden from public pages) to preserve buyer order history and downloads. Otherwise it will be permanently removed.`}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel
+              disabled={isDeleting}
+              className="h-10 rounded-xl border-[#dfe4ef] px-4 text-[13px] font-semibold text-[#475467] hover:bg-[#f7f8fc] hover:text-[#1c2638]"
+            >
+              Cancel
+            </AlertDialogCancel>
+            <Button
+              type="button"
+              disabled={isDeleting}
+              onClick={() => void handleConfirmDelete()}
+              className="h-10 gap-2 rounded-xl bg-red-600 px-4 text-[13px] font-bold text-white hover:bg-red-700 disabled:opacity-70"
+            >
+              {isDeleting ? (
+                <>
+                  <Loader2 aria-hidden="true" className="size-4 animate-spin" />
+                  Deleting…
+                </>
+              ) : (
+                <>
+                  <Trash2 aria-hidden="true" className="size-3.5" />
+                  Delete Product
+                </>
+              )}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }
