@@ -14,6 +14,7 @@ import {
 } from "lucide-react"
 import { toast } from "sonner"
 
+import { apiFetch } from "@/lib/api-fetch"
 import { authClient } from "@/lib/auth-client"
 import { cn } from "@/lib/utils"
 import {
@@ -246,7 +247,7 @@ export function AdminSellerApplicationsTable() {
           email: adminEmail,
           status: statusFilter,
         })
-        const response = await fetch(
+        const response = await apiFetch(
           `${API_BASE_URL}/api/admin/seller-applications?${params.toString()}`,
           { method: "GET", signal: controller.signal },
         )
@@ -294,7 +295,7 @@ export function AdminSellerApplicationsTable() {
     setFeedback(null)
 
     try {
-      const response = await fetch(
+      const response = await apiFetch(
         `${API_BASE_URL}/api/admin/seller-applications/${encodeURIComponent(application._id)}/status`,
         {
           method: "PATCH",

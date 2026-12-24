@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react"
 import { AlertCircle, BarChart3, RefreshCw } from "lucide-react"
 
+import { apiFetch } from "@/lib/api-fetch"
 import { cn } from "@/lib/utils"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -452,7 +453,7 @@ export function AdminRevenueChart({
       setError("")
 
       try {
-        const response = await fetch(
+        const response = await apiFetch(
           `${API_BASE_URL}/api/admin/revenue-chart?email=${encodeURIComponent(adminEmail)}&days=${REVENUE_CHART_DAYS}`,
           { method: "GET", signal: controller.signal }
         )

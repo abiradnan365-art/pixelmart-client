@@ -11,6 +11,7 @@ import {
   ShoppingBag,
 } from "lucide-react"
 
+import { apiFetch } from "@/lib/api-fetch"
 import { authClient } from "@/lib/auth-client"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -132,7 +133,7 @@ export function BuyerOrdersList() {
       setError("")
 
       try {
-        const response = await fetch(
+        const response = await apiFetch(
           `${API_BASE_URL}/api/orders/mine?email=${encodeURIComponent(buyerEmail)}`,
           { method: "GET", signal: controller.signal },
         )

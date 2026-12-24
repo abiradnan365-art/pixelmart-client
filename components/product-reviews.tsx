@@ -14,6 +14,7 @@ import {
   Star,
 } from "lucide-react"
 
+import { apiFetch } from "@/lib/api-fetch"
 import { cn } from "@/lib/utils"
 import { StarRating } from "@/components/star-rating"
 import { Badge } from "@/components/ui/badge"
@@ -190,7 +191,7 @@ export function ProductReviews({
     async function loadMyReview() {
       setIsLoadingMyReview(true)
       try {
-        const response = await fetch(
+        const response = await apiFetch(
           `${API_BASE_URL}/api/reviews/mine?email=${encodeURIComponent(buyerEmail)}`,
           { signal: controller.signal },
         )
@@ -257,7 +258,7 @@ export function ProductReviews({
     setFormError("")
 
     try {
-      const response = await fetch(`${API_BASE_URL}/api/reviews`, {
+      const response = await apiFetch(`${API_BASE_URL}/api/reviews`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

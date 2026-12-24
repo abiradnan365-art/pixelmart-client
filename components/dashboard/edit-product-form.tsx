@@ -20,6 +20,7 @@ import {
 } from "lucide-react"
 import { toast } from "sonner"
 
+import { apiFetch } from "@/lib/api-fetch"
 import { authClient } from "@/lib/auth-client"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
@@ -178,7 +179,7 @@ export function EditProductForm({ productId }: { productId: string }) {
       setLoadError("")
 
       try {
-        const response = await fetch(
+        const response = await apiFetch(
           `${API_BASE_URL}/api/products/mine/${encodeURIComponent(productId)}?email=${encodeURIComponent(email)}`,
           { signal: controller.signal },
         )
@@ -330,7 +331,7 @@ export function EditProductForm({ productId }: { productId: string }) {
     setIsSubmitting(true)
 
     try {
-      const response = await fetch(
+      const response = await apiFetch(
         `${API_BASE_URL}/api/products/${encodeURIComponent(productId)}`,
         {
           method: "PATCH",

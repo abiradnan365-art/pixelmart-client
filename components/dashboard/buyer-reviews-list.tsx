@@ -13,6 +13,7 @@ import {
 } from "lucide-react"
 import { toast } from "sonner"
 
+import { apiFetch } from "@/lib/api-fetch"
 import { authClient } from "@/lib/auth-client"
 import { cn } from "@/lib/utils"
 import { StarRating } from "@/components/star-rating"
@@ -220,7 +221,7 @@ export function BuyerReviewsList() {
       setError("")
 
       try {
-        const response = await fetch(
+        const response = await apiFetch(
           `${API_BASE_URL}/api/reviews/mine?email=${encodeURIComponent(buyerEmail)}`,
           { method: "GET", signal: controller.signal },
         )
@@ -304,7 +305,7 @@ export function BuyerReviewsList() {
     setEditError("")
 
     try {
-      const response = await fetch(
+      const response = await apiFetch(
         `${API_BASE_URL}/api/reviews/${encodeURIComponent(editingReview._id)}`,
         {
           method: "PATCH",
@@ -371,7 +372,7 @@ export function BuyerReviewsList() {
 
     try {
       const params = new URLSearchParams({ email: buyerEmail })
-      const response = await fetch(
+      const response = await apiFetch(
         `${API_BASE_URL}/api/reviews/${encodeURIComponent(
           review._id,
         )}?${params.toString()}`,

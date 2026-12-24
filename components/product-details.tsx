@@ -18,6 +18,7 @@ import {
   Tag,
 } from "lucide-react"
 
+import { apiFetch } from "@/lib/api-fetch"
 import { authClient } from "@/lib/auth-client"
 import { ProductReviews } from "@/components/product-reviews"
 import { WishlistButton } from "@/components/wishlist-button"
@@ -455,7 +456,7 @@ function ProductDetailsContent({
     async function checkOwnership() {
       setIsCheckingOwnership(true)
       try {
-        const res = await fetch(
+        const res = await apiFetch(
           `${API_BASE_URL}/api/orders/mine?email=${encodeURIComponent(buyerEmail)}`,
           { method: "GET", signal: controller.signal },
         )
@@ -531,7 +532,7 @@ function ProductDetailsContent({
     setCheckoutError("")
 
     try {
-      const response = await fetch(`${API_BASE_URL}/api/checkout`, {
+      const response = await apiFetch(`${API_BASE_URL}/api/checkout`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

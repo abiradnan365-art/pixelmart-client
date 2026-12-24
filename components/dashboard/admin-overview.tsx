@@ -17,6 +17,7 @@ import {
   Wallet,
 } from "lucide-react"
 
+import { apiFetch } from "@/lib/api-fetch"
 import { authClient } from "@/lib/auth-client"
 import { cn } from "@/lib/utils"
 import { Badge } from "@/components/ui/badge"
@@ -690,7 +691,7 @@ export function AdminOverview() {
       setError("")
 
       try {
-        const response = await fetch(
+        const response = await apiFetch(
           `${API_BASE_URL}/api/admin/stats?email=${encodeURIComponent(adminEmail)}`,
           { method: "GET", signal: controller.signal },
         )

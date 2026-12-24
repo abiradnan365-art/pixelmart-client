@@ -11,6 +11,7 @@ import {
   TrendingUp,
 } from "lucide-react"
 
+import { apiFetch } from "@/lib/api-fetch"
 import { authClient } from "@/lib/auth-client"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -245,7 +246,7 @@ export function SellerSalesList() {
       setError("")
 
       try {
-        const response = await fetch(
+        const response = await apiFetch(
           `${API_BASE_URL}/api/seller/sales?email=${encodeURIComponent(sellerEmail)}`,
           { method: "GET", signal: controller.signal },
         )

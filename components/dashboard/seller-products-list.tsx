@@ -15,6 +15,7 @@ import {
 } from "lucide-react"
 import { toast } from "sonner"
 
+import { apiFetch } from "@/lib/api-fetch"
 import { authClient } from "@/lib/auth-client"
 import { cn } from "@/lib/utils"
 import {
@@ -330,7 +331,7 @@ export function SellerProductsList() {
     const targetTitle = productToDelete.title?.trim() || "Product"
 
     try {
-      const response = await fetch(
+      const response = await apiFetch(
         `${API_BASE_URL}/api/products/${encodeURIComponent(String(productToDelete._id))}?email=${encodeURIComponent(email)}`,
         {
           method: "DELETE",
@@ -370,7 +371,7 @@ export function SellerProductsList() {
       setError("")
 
       try {
-        const response = await fetch(
+        const response = await apiFetch(
           `${API_BASE_URL}/api/products/mine?email=${encodeURIComponent(email)}`,
           { signal: controller.signal },
         )

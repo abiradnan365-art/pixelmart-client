@@ -16,6 +16,7 @@ import {
 } from "lucide-react"
 import { toast } from "sonner"
 
+import { apiFetch } from "@/lib/api-fetch"
 import { authClient } from "@/lib/auth-client"
 import { cn } from "@/lib/utils"
 import {
@@ -307,7 +308,7 @@ export function AdminProductsTable() {
           status: statusFilter,
         })
 
-        const response = await fetch(
+        const response = await apiFetch(
           `${API_BASE_URL}/api/admin/products?${params.toString()}`,
           {
             method: "GET",
@@ -357,7 +358,7 @@ export function AdminProductsTable() {
     setFeedback(null)
 
     try {
-      const response = await fetch(
+      const response = await apiFetch(
         `${API_BASE_URL}/api/admin/products/${encodeURIComponent(product._id)}/status`,
         {
           method: "PATCH",
@@ -419,7 +420,7 @@ export function AdminProductsTable() {
     setFeedback(null)
 
     try {
-      const response = await fetch(
+      const response = await apiFetch(
         `${API_BASE_URL}/api/admin/products/${encodeURIComponent(productId)}/featured`,
         {
           method: "PATCH",
@@ -472,7 +473,7 @@ export function AdminProductsTable() {
 
     try {
       const params = new URLSearchParams({ email: adminEmail })
-      const response = await fetch(
+      const response = await apiFetch(
         `${API_BASE_URL}/api/admin/products/${encodeURIComponent(productId)}?${params.toString()}`,
         {
           method: "DELETE",

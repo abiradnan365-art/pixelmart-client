@@ -11,6 +11,7 @@ import {
   Wallet,
 } from "lucide-react"
 
+import { apiFetch } from "@/lib/api-fetch"
 import { authClient } from "@/lib/auth-client"
 import { Button } from "@/components/ui/button"
 import {
@@ -189,7 +190,7 @@ export function SellerEarningsOverview() {
       setError("")
 
       try {
-        const response = await fetch(
+        const response = await apiFetch(
           `${API_BASE_URL}/api/seller/earnings?email=${encodeURIComponent(sellerEmail)}`,
           { method: "GET", signal: controller.signal },
         )

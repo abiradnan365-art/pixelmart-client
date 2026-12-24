@@ -18,6 +18,7 @@ import {
   XCircle,
 } from "lucide-react"
 
+import { apiFetch } from "@/lib/api-fetch"
 import { authClient } from "@/lib/auth-client"
 import { cn } from "@/lib/utils"
 import { Badge } from "@/components/ui/badge"
@@ -199,7 +200,7 @@ export function BecomeSeller() {
       setApplicationError("")
 
       try {
-        const response = await fetch(
+        const response = await apiFetch(
           `${API_BASE_URL}/api/seller-applications/mine?email=${encodeURIComponent(buyerEmail)}`,
           { signal: controller.signal },
         )
@@ -267,7 +268,7 @@ export function BecomeSeller() {
     setIsSubmitting(true)
 
     try {
-      const response = await fetch(`${API_BASE_URL}/api/seller-applications`, {
+      const response = await apiFetch(`${API_BASE_URL}/api/seller-applications`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

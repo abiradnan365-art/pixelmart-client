@@ -19,6 +19,7 @@ import {
 } from "lucide-react"
 import { toast } from "sonner"
 
+import { apiFetch } from "@/lib/api-fetch"
 import { authClient } from "@/lib/auth-client"
 import { cn } from "@/lib/utils"
 import {
@@ -379,7 +380,7 @@ export function AdminUsersTable() {
           params.set("search", search)
         }
 
-        const response = await fetch(
+        const response = await apiFetch(
           `${API_BASE_URL}/api/admin/users?${params.toString()}`,
           { method: "GET", signal: controller.signal },
         )
@@ -454,7 +455,7 @@ export function AdminUsersTable() {
     setFeedback(null)
 
     try {
-      const response = await fetch(
+      const response = await apiFetch(
         `${API_BASE_URL}/api/admin/users/${encodeURIComponent(user.id)}/role`,
         {
           method: "PATCH",
@@ -511,7 +512,7 @@ export function AdminUsersTable() {
 
     try {
       const params = new URLSearchParams({ email: adminEmail })
-      const response = await fetch(
+      const response = await apiFetch(
         `${API_BASE_URL}/api/admin/users/${encodeURIComponent(user.id)}?${params.toString()}`,
         { method: "DELETE" },
       )

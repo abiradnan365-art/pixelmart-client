@@ -1,9 +1,19 @@
 import { betterAuth } from "better-auth";
-import { MongoClient } from "mongodb";
 import { mongodbAdapter } from "@better-auth/mongo-adapter";
+import { jwt } from "better-auth/plugins";
+import { MongoClient } from "mongodb";
 
 const client = new MongoClient(process.env.BETTER_AUTH_URI as string);
 const db = client.db("pixelmartdb");
+const authBaseUrl = (
+    process.env.BETTER_AUTH_URL || "http://localhost:3000"
+).replace(/\/+$/, "");
+
+function normalizeJwtRole(rawRole: unknown) {
+    if (typeof rawRole !== "string") return "buyer";
+    const normalizedRole = rawRole.trim().toLowerCase();
+    return normalizedRole || "buyer";
+}
 
 export const auth = betterAuth({
 
@@ -26,6 +36,18 @@ export const auth = betterAuth({
             clientSecret: process.env.GOOGLE_CLIENT_SECRET as string,
         },
     },
+    plugins: [
+        jwt({
+            jwt: {
+                issuer: authBaseUrl,
+                audience: authBaseUrl,
+                definePayload: ({ user }) => ({
+                    email: user.email,
+                    role: normalizeJwtRole(user.role),
+                }),
+            },
+        }),
+    ],
     database: mongodbAdapter(db, {
         client,
     }),

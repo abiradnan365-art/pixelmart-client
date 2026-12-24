@@ -15,6 +15,7 @@ import {
   X,
 } from "lucide-react"
 
+import { apiFetch } from "@/lib/api-fetch"
 import { authClient } from "@/lib/auth-client"
 import { cn } from "@/lib/utils"
 import { Badge } from "@/components/ui/badge"
@@ -382,7 +383,7 @@ export function AdminOrdersTable() {
           params.set("search", search)
         }
 
-        const response = await fetch(
+        const response = await apiFetch(
           `${API_BASE_URL}/api/admin/orders?${params.toString()}`,
           { method: "GET", signal: controller.signal },
         )
