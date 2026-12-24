@@ -456,7 +456,7 @@ export function Navbar() {
             )
           })}
           <a
-            href="#ai-finder"
+            href="/ai-finder"
             className="rounded-[11px] outline-none focus-visible:ring-3 focus-visible:ring-[#5b3df2]/30"
           >
             <AiFinderBadge />

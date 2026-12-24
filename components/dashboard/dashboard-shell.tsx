@@ -142,7 +142,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
 
             <div className="mt-auto min-w-0 shrink-0 border-t border-[#ece8fa] p-3 group-data-[collapsible=icon]:hidden">
               <div className="rounded-xl bg-[#f5f2ff] px-3 py-2.5 text-[11px] leading-4 font-medium break-words text-[#6c5cc4]">
-                Live data will appear as each API is connected.
+                {roleConfig.note}
               </div>
             </div>
           </div>

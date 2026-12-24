@@ -16,10 +16,20 @@ import {
   Trash2,
   X,
 } from "lucide-react"
+import { toast } from "sonner"
 
 import { authClient } from "@/lib/auth-client"
 import { cn } from "@/lib/utils"
 import { StarRating } from "@/components/star-rating"
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -284,94 +294,6 @@ function RatingDisplay({ rating }: { rating?: number | string }) {
   )
 }
 
-function DeleteReviewModal({
-  review,
-  isSubmitting,
-  onCancel,
-  onConfirm,
-}: {
-  review: AdminReview
-  isSubmitting: boolean
-  onCancel: () => void
-  onConfirm: () => void
-}) {
-  const productTitle = getProductTitle(review)
-  const buyerLabel = getBuyerLabel(review)
-
-  useEffect(() => {
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape" && !isSubmitting) {
-        onCancel()
-      }
-    }
-    window.addEventListener("keydown", handleKeyDown)
-    return () => window.removeEventListener("keydown", handleKeyDown)
-  }, [isSubmitting, onCancel])
-
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0f172a]/45 p-4 backdrop-blur-[2px]"
-      onClick={() => {
-        if (!isSubmitting) onCancel()
-      }}
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="admin-review-delete-title"
-        className="w-full max-w-md rounded-2xl border border-[#e3e7f1] bg-white p-6 shadow-[0_24px_60px_-24px_rgba(15,23,42,0.45)]"
-        onClick={(event) => event.stopPropagation()}
-      >
-        <div className="flex items-start gap-3.5">
-          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-red-50 text-red-600">
-            <Trash2 aria-hidden="true" className="size-5" />
-          </span>
-          <div>
-            <h2
-              id="admin-review-delete-title"
-              className="text-[17px] font-bold tracking-[-0.02em] text-[#101828]"
-            >
-              Delete review?
-            </h2>
-            <p className="mt-1.5 text-[13.5px] leading-6 text-[#667187]">
-              The review by &ldquo;{buyerLabel}&rdquo; for &ldquo;{productTitle}
-              &rdquo; will be permanently deleted. The product&apos;s average
-              rating and review count will be recalculated.
-            </p>
-          </div>
-        </div>
-
-        <div className="mt-6 flex items-center justify-end gap-2.5">
-          <Button
-            type="button"
-            variant="outline"
-            disabled={isSubmitting}
-            onClick={onCancel}
-            className="h-10 rounded-xl border-[#dfe4ef] px-4 text-[13px] font-semibold text-[#475467]"
-          >
-            Cancel
-          </Button>
-          <Button
-            type="button"
-            disabled={isSubmitting}
-            onClick={onConfirm}
-            className="h-10 gap-2 rounded-xl bg-red-600 px-4 text-[13px] font-bold text-white hover:bg-red-700"
-          >
-            {isSubmitting ? (
-              <>
-                <Loader2 aria-hidden="true" className="size-4 animate-spin" />
-                Deleting…
-              </>
-            ) : (
-              "Confirm Delete"
-            )}
-          </Button>
-        </div>
-      </div>
-    </div>
-  )
-}
-
 export function AdminReviewsTable() {
   const { data: session, isPending: isSessionPending } = authClient.useSession()
   const adminEmail = session?.user?.email?.trim().toLowerCase() || ""
@@ -485,7 +407,7 @@ export function AdminReviewsTable() {
     }
   }, [adminEmail, isSessionPending, page, ratingFilter, reloadKey, search])
 
-  function openDeleteModal(review: AdminReview) {
+  function openDeleteDialog(review: AdminReview) {
     if (isDeleting) return
     setFeedback(null)
     setPendingDelete(review)
@@ -529,21 +451,25 @@ export function AdminReviewsTable() {
             }.`
           : "It has no reviews remaining."
 
+      const successMessage = `Review for "${productTitle}" was deleted. ${ratingSummary}`
       setPendingDelete(null)
       setFeedback({
         type: "success",
-        message: `Review for "${productTitle}" was deleted. ${ratingSummary}`,
+        message: successMessage,
       })
+      toast.success(successMessage)
       setReloadKey((current) => current + 1)
     } catch (deleteError) {
+      const errorMessage =
+        deleteError instanceof Error
+          ? deleteError.message
+          : "Failed to delete review."
       setPendingDelete(null)
       setFeedback({
         type: "error",
-        message:
-          deleteError instanceof Error
-            ? deleteError.message
-            : "Failed to delete review.",
+        message: errorMessage,
       })
+      toast.error(errorMessage)
     } finally {
       setIsDeleting(false)
     }
@@ -799,7 +725,7 @@ export function AdminReviewsTable() {
                           size="sm"
                           variant="outline"
                           disabled={isDeleting}
-                          onClick={() => openDeleteModal(review)}
+                          onClick={() => openDeleteDialog(review)}
                           className="h-8 gap-1.5 rounded-lg border-red-200 bg-red-50/70 px-2.5 text-[12px] font-semibold text-red-700 hover:bg-red-100 hover:text-red-800 disabled:opacity-45"
                         >
                           <Trash2 aria-hidden="true" className="size-3.5" />
@@ -868,7 +794,7 @@ export function AdminReviewsTable() {
                       size="sm"
                       variant="outline"
                       disabled={isDeleting}
-                      onClick={() => openDeleteModal(review)}
+                      onClick={() => openDeleteDialog(review)}
                       className="h-9 gap-1.5 rounded-xl border-red-200 bg-red-50/70 px-3 text-[12.5px] font-semibold text-red-700 hover:bg-red-100 hover:text-red-800 disabled:opacity-45"
                     >
                       <Trash2 aria-hidden="true" className="size-3.5" />
@@ -936,14 +862,56 @@ export function AdminReviewsTable() {
         </>
       )}
 
-      {pendingDelete ? (
-        <DeleteReviewModal
-          review={pendingDelete}
-          isSubmitting={isDeleting}
-          onCancel={() => setPendingDelete(null)}
-          onConfirm={() => void handleConfirmDelete()}
-        />
-      ) : null}
+      <AlertDialog
+        open={Boolean(pendingDelete)}
+        onOpenChange={(open) => {
+          if (!open && !isDeleting) setPendingDelete(null)
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <span className="grid size-11 place-items-center rounded-xl bg-red-50 text-red-600">
+              <Trash2 aria-hidden="true" className="size-5" />
+            </span>
+            <AlertDialogTitle>Delete review?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {pendingDelete
+                ? `The review by "${getBuyerLabel(
+                    pendingDelete,
+                  )}" for "${getProductTitle(
+                    pendingDelete,
+                  )}" will be permanently deleted. The product's average rating and review count will be recalculated.`
+                : "This review will be permanently deleted and the product's rating will be recalculated."}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel
+              disabled={isDeleting}
+              className="h-10 rounded-xl border-[#dfe4ef] px-4 text-[13px] font-semibold text-[#475467] hover:bg-[#f7f8fc] hover:text-[#1c2638]"
+            >
+              Cancel
+            </AlertDialogCancel>
+            <Button
+              type="button"
+              disabled={isDeleting}
+              onClick={() => void handleConfirmDelete()}
+              className="h-10 gap-2 rounded-xl bg-red-600 px-4 text-[13px] font-bold text-white hover:bg-red-700 disabled:opacity-70"
+            >
+              {isDeleting ? (
+                <>
+                  <Loader2 aria-hidden="true" className="size-4 animate-spin" />
+                  Deleting…
+                </>
+              ) : (
+                <>
+                  <Trash2 aria-hidden="true" className="size-3.5" />
+                  Delete Review
+                </>
+              )}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }

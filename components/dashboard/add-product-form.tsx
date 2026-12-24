@@ -16,6 +16,7 @@ import {
   Loader2,
   Plus,
 } from "lucide-react"
+import { toast } from "sonner"
 
 import { authClient } from "@/lib/auth-client"
 import { cn } from "@/lib/utils"
@@ -296,6 +297,7 @@ export function AddProductForm() {
 
     if (Object.keys(nextErrors).length > 0) {
       setFormError("Please fix the highlighted fields before submitting.")
+      toast.error("Please fix the highlighted fields before submitting.")
       return
     }
 
@@ -348,16 +350,18 @@ export function AddProductForm() {
       setSuccessMessage(
         "Product submitted for admin review. Redirecting to My Products…",
       )
+      toast.success("Product submitted for admin review.")
       redirectTimerRef.current = window.setTimeout(() => {
         router.push("/dashboard/seller/products")
         router.refresh()
       }, 900)
     } catch (error) {
-      setFormError(
+      const errorMessage =
         error instanceof Error
           ? error.message
-          : "Could not add product. Please try again.",
-      )
+          : "Could not add product. Please try again."
+      setFormError(errorMessage)
+      toast.error(errorMessage)
     } finally {
       setIsSubmitting(false)
     }

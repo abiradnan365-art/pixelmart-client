@@ -17,9 +17,19 @@ import {
   Users,
   X,
 } from "lucide-react"
+import { toast } from "sonner"
 
 import { authClient } from "@/lib/auth-client"
 import { cn } from "@/lib/utils"
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -313,93 +323,6 @@ function UsersEmptyState({
   )
 }
 
-function DeleteUserModal({
-  user,
-  isSubmitting,
-  onCancel,
-  onConfirm,
-}: {
-  user: AdminUser
-  isSubmitting: boolean
-  onCancel: () => void
-  onConfirm: () => void
-}) {
-  const displayName = user.name?.trim() || user.email?.trim() || "this user"
-
-  useEffect(() => {
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape" && !isSubmitting) {
-        onCancel()
-      }
-    }
-    window.addEventListener("keydown", handleKeyDown)
-    return () => window.removeEventListener("keydown", handleKeyDown)
-  }, [isSubmitting, onCancel])
-
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0f172a]/45 p-4 backdrop-blur-[2px]"
-      onClick={() => {
-        if (!isSubmitting) onCancel()
-      }}
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="admin-user-delete-title"
-        className="w-full max-w-md rounded-2xl border border-[#e3e7f1] bg-white p-6 shadow-[0_24px_60px_-24px_rgba(15,23,42,0.45)]"
-        onClick={(event) => event.stopPropagation()}
-      >
-        <div className="flex items-start gap-3.5">
-          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-red-50 text-red-600">
-            <Trash2 aria-hidden="true" className="size-5" />
-          </span>
-          <div>
-            <h2
-              id="admin-user-delete-title"
-              className="text-[17px] font-bold tracking-[-0.02em] text-[#101828]"
-            >
-              Delete user?
-            </h2>
-            <p className="mt-1.5 text-[13.5px] leading-6 text-[#667187]">
-              &ldquo;{displayName}&rdquo; will be removed along with their
-              sign-in sessions. Their orders and payment history will not be
-              deleted.
-            </p>
-          </div>
-        </div>
-
-        <div className="mt-6 flex items-center justify-end gap-2.5">
-          <Button
-            type="button"
-            variant="outline"
-            disabled={isSubmitting}
-            onClick={onCancel}
-            className="h-10 rounded-xl border-[#dfe4ef] px-4 text-[13px] font-semibold text-[#475467]"
-          >
-            Cancel
-          </Button>
-          <Button
-            type="button"
-            disabled={isSubmitting}
-            onClick={onConfirm}
-            className="h-10 gap-2 rounded-xl bg-red-600 px-4 text-[13px] font-bold text-white hover:bg-red-700"
-          >
-            {isSubmitting ? (
-              <>
-                <Loader2 aria-hidden="true" className="size-4 animate-spin" />
-                Deleting…
-              </>
-            ) : (
-              "Confirm Delete"
-            )}
-          </Button>
-        </div>
-      </div>
-    </div>
-  )
-}
-
 export function AdminUsersTable() {
   const { data: session, isPending: isSessionPending } = authClient.useSession()
   const adminEmail = session?.user?.email?.trim().toLowerCase() || ""
@@ -548,28 +471,32 @@ export function AdminUsersTable() {
       }
 
       const label = user.name?.trim() || user.email?.trim() || "User"
+      const successMessage =
+        nextRole === "seller"
+          ? `"${label}" is now a seller.`
+          : `"${label}" is now a buyer.`
       setFeedback({
         type: "success",
-        message:
-          nextRole === "seller"
-            ? `"${label}" is now a seller.`
-            : `"${label}" is now a buyer.`,
+        message: successMessage,
       })
+      toast.success(successMessage)
       setReloadKey((current) => current + 1)
     } catch (submitError) {
+      const errorMessage =
+        submitError instanceof Error
+          ? submitError.message
+          : "Failed to update user role."
       setFeedback({
         type: "error",
-        message:
-          submitError instanceof Error
-            ? submitError.message
-            : "Failed to update user role.",
+        message: errorMessage,
       })
+      toast.error(errorMessage)
     } finally {
       setPendingRoleUserId(null)
     }
   }
 
-  function openDeleteModal(user: AdminUser) {
+  function openDeleteDialog(user: AdminUser) {
     if (!canManageUser(user) || isDeleting || pendingRoleUserId) return
     setFeedback(null)
     setPendingDelete(user)
@@ -597,21 +524,25 @@ export function AdminUsersTable() {
       }
 
       const label = user.name?.trim() || user.email?.trim() || "User"
+      const successMessage = `"${label}" was deleted. Order and payment history was preserved.`
       setPendingDelete(null)
       setFeedback({
         type: "success",
-        message: `"${label}" was deleted. Order and payment history was preserved.`,
+        message: successMessage,
       })
+      toast.success(successMessage)
       setReloadKey((current) => current + 1)
     } catch (deleteError) {
+      const errorMessage =
+        deleteError instanceof Error
+          ? deleteError.message
+          : "Failed to delete user."
       setPendingDelete(null)
       setFeedback({
         type: "error",
-        message:
-          deleteError instanceof Error
-            ? deleteError.message
-            : "Failed to delete user.",
+        message: errorMessage,
       })
+      toast.error(errorMessage)
     } finally {
       setIsDeleting(false)
     }
@@ -898,7 +829,7 @@ export function AdminUsersTable() {
                                 size="sm"
                                 variant="outline"
                                 disabled={actionsBusy}
-                                onClick={() => openDeleteModal(user)}
+                                onClick={() => openDeleteDialog(user)}
                                 className="h-8 gap-1.5 rounded-lg border-red-200 bg-red-50/70 px-2.5 text-[12px] font-semibold text-red-700 hover:bg-red-100 hover:text-red-800 disabled:opacity-45"
                               >
                                 <Trash2
@@ -1016,7 +947,7 @@ export function AdminUsersTable() {
                           size="sm"
                           variant="outline"
                           disabled={actionsBusy}
-                          onClick={() => openDeleteModal(user)}
+                          onClick={() => openDeleteDialog(user)}
                           className="h-9 gap-1.5 rounded-xl border-red-200 bg-red-50/70 px-3 text-[12.5px] font-semibold text-red-700 hover:bg-red-100 hover:text-red-800 disabled:opacity-45"
                         >
                           <Trash2
@@ -1104,14 +1035,55 @@ export function AdminUsersTable() {
         </>
       )}
 
-      {pendingDelete ? (
-        <DeleteUserModal
-          user={pendingDelete}
-          isSubmitting={isDeleting}
-          onCancel={() => setPendingDelete(null)}
-          onConfirm={() => void handleConfirmDelete()}
-        />
-      ) : null}
+      <AlertDialog
+        open={Boolean(pendingDelete)}
+        onOpenChange={(open) => {
+          if (!open && !isDeleting) setPendingDelete(null)
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <span className="grid size-11 place-items-center rounded-xl bg-red-50 text-red-600">
+              <Trash2 aria-hidden="true" className="size-5" />
+            </span>
+            <AlertDialogTitle>Delete user?</AlertDialogTitle>
+            <AlertDialogDescription>
+              &ldquo;
+              {pendingDelete?.name?.trim() ||
+                pendingDelete?.email?.trim() ||
+                "this user"}
+              &rdquo; will be removed along with their sign-in sessions. Their
+              orders and payment history will not be deleted.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel
+              disabled={isDeleting}
+              className="h-10 rounded-xl border-[#dfe4ef] px-4 text-[13px] font-semibold text-[#475467] hover:bg-[#f7f8fc] hover:text-[#1c2638]"
+            >
+              Cancel
+            </AlertDialogCancel>
+            <Button
+              type="button"
+              disabled={isDeleting}
+              onClick={() => void handleConfirmDelete()}
+              className="h-10 gap-2 rounded-xl bg-red-600 px-4 text-[13px] font-bold text-white hover:bg-red-700 disabled:opacity-70"
+            >
+              {isDeleting ? (
+                <>
+                  <Loader2 aria-hidden="true" className="size-4 animate-spin" />
+                  Deleting…
+                </>
+              ) : (
+                <>
+                  <Trash2 aria-hidden="true" className="size-3.5" />
+                  Delete User
+                </>
+              )}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }

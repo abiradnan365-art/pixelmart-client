@@ -12,9 +12,19 @@ import {
   Store,
   X,
 } from "lucide-react"
+import { toast } from "sonner"
 
 import { authClient } from "@/lib/auth-client"
 import { cn } from "@/lib/utils"
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
@@ -208,112 +218,6 @@ function getEmptyStateCopy(status: StatusFilter) {
   }
 }
 
-function ConfirmationModal({
-  action,
-  isSubmitting,
-  onCancel,
-  onConfirm,
-}: {
-  action: PendingAction
-  isSubmitting: boolean
-  onCancel: () => void
-  onConfirm: () => void
-}) {
-  const isApprove = action.nextStatus === "approved"
-  const shopName = action.application.shopName?.trim() || "this shop"
-
-  useEffect(() => {
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape" && !isSubmitting) {
-        onCancel()
-      }
-    }
-    window.addEventListener("keydown", handleKeyDown)
-    return () => window.removeEventListener("keydown", handleKeyDown)
-  }, [isSubmitting, onCancel])
-
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0f172a]/45 p-4 backdrop-blur-[2px]"
-      onClick={() => {
-        if (!isSubmitting) onCancel()
-      }}
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="admin-seller-confirm-title"
-        className="w-full max-w-md rounded-2xl border border-[#e3e7f1] bg-white p-6 shadow-[0_24px_60px_-24px_rgba(15,23,42,0.45)]"
-        onClick={(event) => event.stopPropagation()}
-      >
-        <div className="flex items-start gap-3.5">
-          <span
-            className={cn(
-              "grid size-10 shrink-0 place-items-center rounded-xl",
-              isApprove
-                ? "bg-emerald-50 text-emerald-600"
-                : "bg-red-50 text-red-600",
-            )}
-          >
-            {isApprove ? (
-              <CheckCircle2 aria-hidden="true" className="size-5" />
-            ) : (
-              <AlertCircle aria-hidden="true" className="size-5" />
-            )}
-          </span>
-          <div>
-            <h2
-              id="admin-seller-confirm-title"
-              className="text-[17px] font-bold tracking-[-0.02em] text-[#101828]"
-            >
-              {isApprove ? "Approve application?" : "Reject application?"}
-            </h2>
-            <p className="mt-1.5 text-[13.5px] leading-6 text-[#667187]">
-              {isApprove
-                ? `"${shopName}" will be approved and the applicant's account will be upgraded to a seller.`
-                : `"${shopName}" will be rejected. The applicant can submit a new application later.`}
-            </p>
-          </div>
-        </div>
-
-        <div className="mt-6 flex items-center justify-end gap-2.5">
-          <Button
-            type="button"
-            variant="outline"
-            disabled={isSubmitting}
-            onClick={onCancel}
-            className="h-10 rounded-xl border-[#dfe4ef] px-4 text-[13px] font-semibold text-[#475467]"
-          >
-            Cancel
-          </Button>
-          <Button
-            type="button"
-            disabled={isSubmitting}
-            onClick={onConfirm}
-            className={cn(
-              "h-10 gap-2 rounded-xl px-4 text-[13px] font-bold text-white",
-              isApprove
-                ? "bg-emerald-600 hover:bg-emerald-700"
-                : "bg-red-600 hover:bg-red-700",
-            )}
-          >
-            {isSubmitting ? (
-              <>
-                <Loader2 aria-hidden="true" className="size-4 animate-spin" />
-                Updating…
-              </>
-            ) : isApprove ? (
-              "Confirm Approve"
-            ) : (
-              "Confirm Reject"
-            )}
-          </Button>
-        </div>
-      </div>
-    </div>
-  )
-}
-
 export function AdminSellerApplicationsTable() {
   const { data: session, isPending: isSessionPending } = authClient.useSession()
   const adminEmail = session?.user?.email?.trim() || ""
@@ -409,24 +313,28 @@ export function AdminSellerApplicationsTable() {
       }
 
       const shopName = application.shopName?.trim() || "Application"
+      const successMessage =
+        nextStatus === "approved"
+          ? `"${shopName}" was approved. The applicant's account is now a seller.`
+          : `"${shopName}" was rejected. The applicant can apply again later.`
       setPendingAction(null)
       setFeedback({
         type: "success",
-        message:
-          nextStatus === "approved"
-            ? `"${shopName}" was approved. The applicant's account is now a seller.`
-            : `"${shopName}" was rejected. The applicant can apply again later.`,
+        message: successMessage,
       })
+      toast.success(successMessage)
       setReloadKey((current) => current + 1)
     } catch (submitError) {
+      const errorMessage =
+        submitError instanceof Error
+          ? submitError.message
+          : "Failed to update application status."
       setPendingAction(null)
       setFeedback({
         type: "error",
-        message:
-          submitError instanceof Error
-            ? submitError.message
-            : "Failed to update application status.",
+        message: errorMessage,
       })
+      toast.error(errorMessage)
     } finally {
       setIsSubmitting(false)
     }
@@ -798,14 +706,81 @@ export function AdminSellerApplicationsTable() {
         </>
       )}
 
-      {pendingAction ? (
-        <ConfirmationModal
-          action={pendingAction}
-          isSubmitting={isSubmitting}
-          onCancel={() => setPendingAction(null)}
-          onConfirm={handleConfirmStatusChange}
-        />
-      ) : null}
+      <AlertDialog
+        open={Boolean(pendingAction)}
+        onOpenChange={(open) => {
+          if (!open && !isSubmitting) setPendingAction(null)
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <span
+              className={cn(
+                "grid size-11 place-items-center rounded-xl",
+                pendingAction?.nextStatus === "approved"
+                  ? "bg-emerald-50 text-emerald-600"
+                  : "bg-red-50 text-red-600",
+              )}
+            >
+              {pendingAction?.nextStatus === "approved" ? (
+                <CheckCircle2 aria-hidden="true" className="size-5" />
+              ) : (
+                <AlertCircle aria-hidden="true" className="size-5" />
+              )}
+            </span>
+            <AlertDialogTitle>
+              {pendingAction?.nextStatus === "approved"
+                ? "Approve application?"
+                : "Reject application?"}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {pendingAction?.nextStatus === "approved"
+                ? `"${
+                    pendingAction.application.shopName?.trim() || "this shop"
+                  }" will be approved and the applicant's account will be upgraded to a seller.`
+                : `"${
+                    pendingAction?.application.shopName?.trim() || "this shop"
+                  }" will be rejected. The applicant can submit a new application later.`}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel
+              disabled={isSubmitting}
+              className="h-10 rounded-xl border-[#dfe4ef] px-4 text-[13px] font-semibold text-[#475467] hover:bg-[#f7f8fc] hover:text-[#1c2638]"
+            >
+              Cancel
+            </AlertDialogCancel>
+            <Button
+              type="button"
+              disabled={isSubmitting}
+              onClick={() => void handleConfirmStatusChange()}
+              className={cn(
+                "h-10 gap-2 rounded-xl px-4 text-[13px] font-bold text-white disabled:opacity-70",
+                pendingAction?.nextStatus === "approved"
+                  ? "bg-emerald-600 hover:bg-emerald-700"
+                  : "bg-red-600 hover:bg-red-700",
+              )}
+            >
+              {isSubmitting ? (
+                <>
+                  <Loader2 aria-hidden="true" className="size-4 animate-spin" />
+                  Updating…
+                </>
+              ) : pendingAction?.nextStatus === "approved" ? (
+                <>
+                  <Check aria-hidden="true" className="size-4" />
+                  Approve Application
+                </>
+              ) : (
+                <>
+                  <X aria-hidden="true" className="size-4" />
+                  Reject Application
+                </>
+              )}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }

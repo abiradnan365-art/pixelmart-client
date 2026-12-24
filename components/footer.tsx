@@ -1,3 +1,5 @@
+import Link from "next/link"
+
 type FooterLink = {
   label: string
   href: string
@@ -11,10 +13,10 @@ type SocialLink = {
 }
 
 const quickLinks: readonly FooterLink[] = [
-  { label: "Home", href: "#top" },
-  { label: "Explore Products", href: "#explore" },
+  { label: "Home", href: "/" },
+  { label: "Explore Products", href: "/explore" },
   { label: "Become a Seller", href: "/become-seller" },
-  { label: "My Profile", href: "#profile" },
+  { label: "My Profile", href: "/profile" },
 ]
 
 const legalLinks: readonly FooterLink[] = [
@@ -50,8 +52,8 @@ const linkClassName =
 
 function FooterBrand() {
   return (
-    <a
-      href="#top"
+    <Link
+      href="/"
       aria-label="PixelMart home"
       className="inline-flex items-center gap-2.5 rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-[#5b3df2]/40 focus-visible:ring-offset-4 focus-visible:ring-offset-[#020617]"
     >
@@ -74,7 +76,7 @@ function FooterBrand() {
       <span className="text-[18px] leading-none font-bold text-white">
         PixelMart
       </span>
-    </a>
+    </Link>
   )
 }
 

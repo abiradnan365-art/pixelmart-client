@@ -1,6 +1,5 @@
 import type { ReactNode } from "react"
 
-import { Badge } from "@/components/ui/badge"
 import { Card, CardContent } from "@/components/ui/card"
 import {
   dashboardSections,
@@ -56,12 +55,6 @@ export function DashboardSectionPage({
             <p className="mt-2 max-w-md text-[13px] leading-6 text-[#7c8597]">
               {section.emptyDescription}
             </p>
-            <Badge
-              variant="secondary"
-              className="mt-5 h-6 rounded-full bg-[#f5f2ff] px-2.5 text-[10px] font-bold tracking-[0.08em] text-[#6c5cc4] uppercase"
-            >
-              API connection pending
-            </Badge>
           </CardContent>
         </Card>
       )}

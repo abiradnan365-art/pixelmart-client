@@ -4,10 +4,13 @@ import {
   Heart,
   LayoutDashboard,
   Package,
+  Plus,
+  Settings,
   ShoppingBag,
   Star,
   Store,
   TrendingUp,
+  UserRound,
   Users,
   Wallet,
 } from "lucide-react"
@@ -20,6 +23,7 @@ export type DashboardNavItem = {
   href: string
   icon: LucideIcon
   exact?: boolean
+  excludedPrefixes?: readonly string[]
 }
 
 export type DashboardStat = {
@@ -31,6 +35,7 @@ export type DashboardRoleConfig = {
   label: string
   href: string
   description: string
+  note: string
   nav: readonly DashboardNavItem[]
   stats: readonly DashboardStat[]
 }
@@ -49,6 +54,8 @@ export const dashboardConfig = {
     href: "/dashboard/buyer",
     description:
       "Keep track of your purchases, downloads, wishlist, and reviews in one place.",
+    note:
+      "Purchases, downloads, and saved items stay synced with your account.",
     nav: [
       {
         title: "Overview",
@@ -59,6 +66,7 @@ export const dashboardConfig = {
       { title: "Orders", href: "/dashboard/buyer/orders", icon: ShoppingBag },
       { title: "Wishlist", href: "/dashboard/buyer/wishlist", icon: Heart },
       { title: "Reviews", href: "/dashboard/buyer/reviews", icon: Star },
+      { title: "Profile", href: "/profile", icon: UserRound, exact: true },
     ],
     stats: [
       { label: "Total Purchases", icon: ShoppingBag },
@@ -72,6 +80,7 @@ export const dashboardConfig = {
     href: "/dashboard/seller",
     description:
       "Manage your storefront, track sales, and keep an eye on your earnings.",
+    note: "New and edited products go live after admin approval.",
     nav: [
       {
         title: "Overview",
@@ -79,10 +88,31 @@ export const dashboardConfig = {
         icon: LayoutDashboard,
         exact: true,
       },
-      { title: "Products", href: "/dashboard/seller/products", icon: Package },
+      {
+        title: "Add Product",
+        href: "/dashboard/seller/products/add",
+        icon: Plus,
+        exact: true,
+      },
+      {
+        title: "My Products",
+        href: "/dashboard/seller/products",
+        icon: Package,
+        excludedPrefixes: ["/dashboard/seller/products/add"],
+      },
       { title: "Sales", href: "/dashboard/seller/sales", icon: TrendingUp },
       { title: "Earnings", href: "/dashboard/seller/earnings", icon: Wallet },
-      { title: "Reviews", href: "/dashboard/seller/reviews", icon: Star },
+      {
+        title: "Reviews Received",
+        href: "/dashboard/seller/reviews",
+        icon: Star,
+      },
+      {
+        title: "Profile & Settings",
+        href: "/profile",
+        icon: Settings,
+        exact: true,
+      },
     ],
     stats: [
       { label: "Products", icon: Package },
@@ -96,6 +126,8 @@ export const dashboardConfig = {
     href: "/dashboard/admin",
     description:
       "Moderate the marketplace and keep users, sellers, products, orders, payments, and reviews moving.",
+    note:
+      "Moderation changes update the marketplace as soon as they are saved.",
     nav: [
       {
         title: "Overview",
@@ -131,7 +163,7 @@ export const dashboardSections = {
     description: "Review your PixelMart purchases and order status.",
     emptyTitle: "No orders yet",
     emptyDescription:
-      "Once checkout and order history are connected, your purchases will appear here.",
+      "Completed purchases will appear here with their download links.",
     icon: ShoppingBag,
   },
   "/dashboard/buyer/wishlist": {
@@ -155,7 +187,7 @@ export const dashboardSections = {
     description: "Manage the digital products in your storefront.",
     emptyTitle: "No products yet",
     emptyDescription:
-      "Products you add will appear here once the seller product API is connected.",
+      "Use Add Product to list your first digital product for admin review.",
     icon: Package,
   },
   "/dashboard/seller/sales": {
@@ -264,6 +296,14 @@ export function isDashboardNavActive(
   pathname: string,
   item: DashboardNavItem,
 ) {
+  if (
+    item.excludedPrefixes?.some(
+      (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+    )
+  ) {
+    return false
+  }
+
   if (item.exact) {
     return pathname === item.href
   }

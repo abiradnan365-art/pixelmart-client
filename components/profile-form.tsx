@@ -19,6 +19,7 @@ import {
   Trash2,
   UserRound,
 } from "lucide-react"
+import { toast } from "sonner"
 
 import { authClient } from "@/lib/auth-client"
 import { cn } from "@/lib/utils"
@@ -214,12 +215,14 @@ function ProfileFormEditor({
         type: "success",
         message: "Image uploaded. Click Save Changes to update your profile.",
       })
+      toast.success("Image uploaded. Click Save Changes to update your profile.")
     } catch (error) {
-      setUploadError(
+      const errorMessage =
         error instanceof Error
           ? error.message
-          : "Image upload failed. Please try again.",
-      )
+          : "Image upload failed. Please try again."
+      setUploadError(errorMessage)
+      toast.error(errorMessage)
     } finally {
       setIsUploading(false)
       input.value = ""
@@ -267,14 +270,17 @@ function ProfileFormEditor({
         type: "success",
         message: "Profile updated successfully.",
       })
+      toast.success("Profile updated successfully.")
     } catch (error) {
+      const errorMessage =
+        error instanceof Error
+          ? error.message
+          : "Something went wrong while saving your profile."
       setFeedback({
         type: "error",
-        message:
-          error instanceof Error
-            ? error.message
-            : "Something went wrong while saving your profile.",
+        message: errorMessage,
       })
+      toast.error(errorMessage)
     } finally {
       setIsSaving(false)
     }
