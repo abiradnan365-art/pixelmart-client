@@ -41,6 +41,7 @@ const API_BASE_URL = (
 const DEFAULT_PAGE_SIZE = 9
 const MAX_PAGE_SIZE = 100
 const ALL_CATEGORIES = "all"
+const ANY_RATING = "any"
 const SKELETON_CARD_COUNT = 6
 
 const PRODUCT_CATEGORIES = [
@@ -57,6 +58,9 @@ type ExploreQuery = {
   search: string
   category: string
   sort: ProductSort
+  minPrice: string
+  maxPrice: string
+  minRating: string
   page: number
   limit: number
 }
@@ -93,6 +97,16 @@ const SORT_OPTIONS: readonly { label: string; value: ProductSort }[] = [
   { label: "Most popular", value: "popular" },
 ]
 
+const MIN_RATING_OPTIONS: readonly { label: string; value: string }[] = [
+  { label: "Any rating", value: ANY_RATING },
+  { label: "1+ stars", value: "1" },
+  { label: "2+ stars", value: "2" },
+  { label: "3+ stars", value: "3" },
+  { label: "4+ stars", value: "4" },
+  { label: "4.5+ stars", value: "4.5" },
+  { label: "5 stars", value: "5" },
+]
+
 function normalizeCategory(value: string | null | undefined) {
   const trimmed = value?.trim() ?? ""
 
@@ -102,7 +116,7 @@ function normalizeCategory(value: string | null | undefined) {
 
   return (
     PRODUCT_CATEGORIES.find(
-      (category) => category.toLowerCase() === trimmed.toLowerCase(),
+      (category) => category.toLowerCase() === trimmed.toLowerCase()
     ) ?? ALL_CATEGORIES
   )
 }
@@ -111,6 +125,28 @@ function normalizeSort(value: string | null | undefined): ProductSort {
   return SORT_OPTIONS.some((option) => option.value === value)
     ? (value as ProductSort)
     : "newest"
+}
+
+function normalizePriceFilter(value: string | null | undefined) {
+  const trimmed = value?.trim() ?? ""
+  if (!trimmed) return ""
+
+  const parsed = Number(trimmed)
+  if (!Number.isFinite(parsed) || parsed < 0) return ""
+
+  return String(parsed)
+}
+
+function normalizeMinRating(value: string | null | undefined) {
+  const trimmed = value?.trim() ?? ""
+  if (!trimmed || trimmed.toLowerCase() === ANY_RATING) return ANY_RATING
+
+  const parsed = Number(trimmed)
+  if (!Number.isFinite(parsed) || parsed <= 0 || parsed > 5) {
+    return ANY_RATING
+  }
+
+  return String(parsed)
 }
 
 function parsePositiveInteger(value: string | null, fallback: number) {
@@ -130,10 +166,13 @@ function parseExploreQuery(searchParams: {
     search: (searchParams.get("search") ?? "").trim(),
     category: normalizeCategory(searchParams.get("category")),
     sort: normalizeSort(searchParams.get("sort")),
+    minPrice: normalizePriceFilter(searchParams.get("minPrice")),
+    maxPrice: normalizePriceFilter(searchParams.get("maxPrice")),
+    minRating: normalizeMinRating(searchParams.get("minRating")),
     page: parsePositiveInteger(searchParams.get("page"), 1),
     limit: Math.min(
       parsePositiveInteger(searchParams.get("limit"), DEFAULT_PAGE_SIZE),
-      MAX_PAGE_SIZE,
+      MAX_PAGE_SIZE
     ),
   }
 }
@@ -147,6 +186,11 @@ function buildExploreQueryString(query: ExploreQuery) {
     params.set("category", query.category)
   }
   if (query.sort !== "newest") params.set("sort", query.sort)
+  if (query.minPrice) params.set("minPrice", query.minPrice)
+  if (query.maxPrice) params.set("maxPrice", query.maxPrice)
+  if (query.minRating !== ANY_RATING) {
+    params.set("minRating", query.minRating)
+  }
   if (query.page > 1) params.set("page", String(query.page))
   if (query.limit !== DEFAULT_PAGE_SIZE) {
     params.set("limit", String(query.limit))
@@ -188,7 +232,9 @@ function formatRating(value: unknown) {
 
 function formatTotalSales(value: unknown) {
   const numericValue = Number(value ?? 0)
-  return Number.isFinite(numericValue) ? integerFormatter.format(numericValue) : "0"
+  return Number.isFinite(numericValue)
+    ? integerFormatter.format(numericValue)
+    : "0"
 }
 
 function getSellerInitials(name: string) {
@@ -326,7 +372,8 @@ export function ProductCard({ product }: { product: ExploreProduct }) {
   const image = product.image?.trim()
   const rating = Number(product.rating ?? 0)
   const totalSales = Number(product.totalSales ?? 0)
-  const salesLabel = Number.isFinite(totalSales) && totalSales === 1 ? "sale" : "sales"
+  const salesLabel =
+    Number.isFinite(totalSales) && totalSales === 1 ? "sale" : "sales"
 
   return (
     <article className="relative h-full">
@@ -377,7 +424,10 @@ export function ProductCard({ product }: { product: ExploreProduct }) {
                   {formatRating(Number.isFinite(rating) ? rating : 0)}
                 </span>
               </span>
-              <span aria-hidden="true" className="size-1 rounded-full bg-[#cbd3e1]" />
+              <span
+                aria-hidden="true"
+                className="size-1 rounded-full bg-[#cbd3e1]"
+              />
               <span>
                 {formatTotalSales(totalSales)} {salesLabel}
               </span>
@@ -434,11 +484,14 @@ function ExploreProductsContent() {
   const searchParams = useSearchParams()
 
   const [query, setQuery] = useState<ExploreQuery>(() =>
-    parseExploreQuery(searchParams),
+    parseExploreQuery(searchParams)
   )
   const [searchInput, setSearchInput] = useState(query.search)
+  const [minPriceInput, setMinPriceInput] = useState(query.minPrice)
+  const [maxPriceInput, setMaxPriceInput] = useState(query.maxPrice)
   const [reloadKey, setReloadKey] = useState(0)
-  const { search, category, sort, page, limit } = query
+  const { search, category, sort, minPrice, maxPrice, minRating, page, limit } =
+    query
 
   const [products, setProducts] = useState<ExploreProduct[]>([])
   const [total, setTotal] = useState(0)
@@ -452,7 +505,7 @@ function ExploreProductsContent() {
 
     router.replace(
       nextQueryString ? `${pathname}?${nextQueryString}` : pathname,
-      { scroll: false },
+      { scroll: false }
     )
   }, [pathname, query, router, searchParams])
 
@@ -482,21 +535,23 @@ function ExploreProductsContent() {
         const params = new URLSearchParams()
         if (search) params.set("search", search)
         if (category !== ALL_CATEGORIES) params.set("category", category)
+        if (minPrice) params.set("minPrice", minPrice)
+        if (maxPrice) params.set("maxPrice", maxPrice)
+        if (minRating !== ANY_RATING) params.set("minRating", minRating)
         params.set("sort", sort)
         params.set("page", String(page))
         params.set("limit", String(limit))
 
         const response = await fetch(
           `${API_BASE_URL}/api/products?${params.toString()}`,
-          { signal: controller.signal },
+          { signal: controller.signal }
         )
         const data = (await response.json().catch(() => null)) as
-          | (Partial<ProductsResponse> & { message?: string })
-          | null
+          (Partial<ProductsResponse> & { message?: string }) | null
 
         if (!response.ok) {
           throw new Error(
-            data?.message || `Could not load products (${response.status}).`,
+            data?.message || `Could not load products (${response.status}).`
           )
         }
 
@@ -506,7 +561,9 @@ function ExploreProductsContent() {
           typeof data.total !== "number" ||
           typeof data.totalPages !== "number"
         ) {
-          throw new Error("The server returned an unexpected products response.")
+          throw new Error(
+            "The server returned an unexpected products response."
+          )
         }
 
         setProducts(data.data)
@@ -520,7 +577,7 @@ function ExploreProductsContent() {
         setError(
           loadError instanceof Error
             ? loadError.message
-            : "Could not load products. Please try again.",
+            : "Could not load products. Please try again."
         )
       } finally {
         if (!controller.signal.aborted) setIsLoading(false)
@@ -530,11 +587,26 @@ function ExploreProductsContent() {
     void loadProducts()
 
     return () => controller.abort()
-  }, [search, category, sort, page, limit, reloadKey])
+  }, [
+    search,
+    category,
+    sort,
+    minPrice,
+    maxPrice,
+    minRating,
+    page,
+    limit,
+    reloadKey,
+  ])
 
   const hasActiveFilters = Boolean(
-    search || category !== ALL_CATEGORIES,
+    search ||
+    category !== ALL_CATEGORIES ||
+    minPrice ||
+    maxPrice ||
+    minRating !== ANY_RATING
   )
+  const hasActiveControls = hasActiveFilters || sort !== "newest"
   const showingStart = total === 0 ? 0 : (page - 1) * limit + 1
   const showingEnd = Math.min(page * limit, total)
 
@@ -558,6 +630,38 @@ function ExploreProductsContent() {
     }))
   }
 
+  function handleMinPriceChange(value: string) {
+    setMinPriceInput(value)
+    const nextMinPrice = normalizePriceFilter(value)
+
+    setQuery((current) => ({
+      ...current,
+      minPrice: nextMinPrice,
+      page: 1,
+    }))
+  }
+
+  function handleMaxPriceChange(value: string) {
+    setMaxPriceInput(value)
+    const nextMaxPrice = normalizePriceFilter(value)
+
+    setQuery((current) => ({
+      ...current,
+      maxPrice: nextMaxPrice,
+      page: 1,
+    }))
+  }
+
+  function handleMinRatingChange(value: string | null) {
+    const nextMinRating = normalizeMinRating(value)
+
+    setQuery((current) => ({
+      ...current,
+      minRating: nextMinRating,
+      page: 1,
+    }))
+  }
+
   function clearSearch() {
     setSearchInput("")
     setQuery((current) => ({
@@ -569,13 +673,32 @@ function ExploreProductsContent() {
 
   function clearFilters() {
     setSearchInput("")
+    setMinPriceInput("")
+    setMaxPriceInput("")
     setQuery((current) => ({
       ...current,
       search: "",
       category: ALL_CATEGORIES,
+      sort: "newest",
+      minPrice: "",
+      maxPrice: "",
+      minRating: ANY_RATING,
       page: 1,
     }))
   }
+
+  const minRatingOptions =
+    minRating === ANY_RATING ||
+    MIN_RATING_OPTIONS.some((option) => option.value === minRating)
+      ? MIN_RATING_OPTIONS
+      : [
+          ...MIN_RATING_OPTIONS,
+          { label: `${minRating}+ stars`, value: minRating },
+        ].sort((a, b) => {
+          if (a.value === ANY_RATING) return -1
+          if (b.value === ANY_RATING) return 1
+          return Number(a.value) - Number(b.value)
+        })
 
   return (
     <section aria-labelledby="explore-heading">
@@ -597,8 +720,8 @@ function ExploreProductsContent() {
 
       <Card className="mt-7 border border-[#e8ebf5] bg-white py-0 shadow-[0_18px_44px_-36px_rgba(15,23,42,0.45)] ring-0">
         <CardContent className="p-4 sm:p-5">
-          <div className="flex flex-col gap-3.5 lg:flex-row lg:items-end">
-            <div className="min-w-0 flex-1 space-y-2">
+          <div className="space-y-4">
+            <div className="space-y-2">
               <Label htmlFor="explore-search" className={labelClassName}>
                 Search products
               </Label>
@@ -618,7 +741,7 @@ function ExploreProductsContent() {
                   autoComplete="off"
                   className={cn(
                     fieldClassName,
-                    "pr-10 pl-10 [&::-webkit-search-cancel-button]:appearance-none",
+                    "pr-10 pl-10 [&::-webkit-search-cancel-button]:appearance-none"
                   )}
                 />
                 {searchInput ? (
@@ -634,7 +757,7 @@ function ExploreProductsContent() {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:w-[430px] lg:shrink-0">
+            <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
               <div className="space-y-2">
                 <Label htmlFor="explore-category" className={labelClassName}>
                   Category
@@ -692,6 +815,97 @@ function ExploreProductsContent() {
                   </SelectContent>
                 </Select>
               </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="explore-min-price" className={labelClassName}>
+                  Min price
+                </Label>
+                <div className="relative">
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-[13px] font-semibold text-[#8b94a7]"
+                  >
+                    $
+                  </span>
+                  <Input
+                    id="explore-min-price"
+                    name="minPrice"
+                    type="number"
+                    inputMode="decimal"
+                    min={0}
+                    step="0.01"
+                    value={minPriceInput}
+                    onChange={(event) =>
+                      handleMinPriceChange(event.target.value)
+                    }
+                    placeholder="0.00"
+                    className={cn(
+                      fieldClassName,
+                      "[appearance:textfield] pl-7 tabular-nums [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                    )}
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="explore-max-price" className={labelClassName}>
+                  Max price
+                </Label>
+                <div className="relative">
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-[13px] font-semibold text-[#8b94a7]"
+                  >
+                    $
+                  </span>
+                  <Input
+                    id="explore-max-price"
+                    name="maxPrice"
+                    type="number"
+                    inputMode="decimal"
+                    min={0}
+                    step="0.01"
+                    value={maxPriceInput}
+                    onChange={(event) =>
+                      handleMaxPriceChange(event.target.value)
+                    }
+                    placeholder="No max"
+                    className={cn(
+                      fieldClassName,
+                      "[appearance:textfield] pl-7 tabular-nums [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                    )}
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="explore-min-rating" className={labelClassName}>
+                  Minimum rating
+                </Label>
+                <Select
+                  items={minRatingOptions}
+                  value={minRating}
+                  onValueChange={handleMinRatingChange}
+                >
+                  <SelectTrigger
+                    id="explore-min-rating"
+                    className={selectTriggerClassName}
+                  >
+                    <SelectValue placeholder="Any rating" />
+                  </SelectTrigger>
+                  <SelectContent className="rounded-xl border border-[#e3e7f1] bg-white shadow-[0_20px_44px_-24px_rgba(15,23,42,0.35)]">
+                    {minRatingOptions.map((option) => (
+                      <SelectItem
+                        key={option.value}
+                        value={option.value}
+                        className="rounded-lg py-2 text-[13px] text-[#1c2638] focus:bg-[#f1eeff] focus:text-[#5b3df2]"
+                      >
+                        {option.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
           </div>
         </CardContent>
@@ -719,7 +933,7 @@ function ExploreProductsContent() {
           </p>
         )}
 
-        {hasActiveFilters && !isLoading && !error ? (
+        {hasActiveControls && !isLoading && !error ? (
           <Button
             type="button"
             variant="ghost"
@@ -762,8 +976,7 @@ function ExploreProductsContent() {
               className="mt-9 flex flex-col items-center justify-between gap-3 rounded-2xl border border-[#e8ebf5] bg-white px-4 py-3 shadow-[0_14px_32px_-28px_rgba(15,23,42,0.4)] sm:flex-row sm:px-5"
             >
               <p className="text-[12px] font-medium text-[#667187]">
-                Page{" "}
-                <span className="font-bold text-[#1c2638]">{page}</span> of{" "}
+                Page <span className="font-bold text-[#1c2638]">{page}</span> of{" "}
                 <span className="font-bold text-[#1c2638]">
                   {Math.max(totalPages, 1)}
                 </span>
@@ -823,20 +1036,18 @@ function ExploreProductsFallback() {
 
       <Card className="mt-7 border border-[#e8ebf5] bg-white py-0 shadow-none ring-0">
         <CardContent className="p-4 sm:p-5">
-          <div className="flex flex-col gap-3.5 lg:flex-row lg:items-end">
-            <div className="min-w-0 flex-1 space-y-2">
+          <div className="space-y-4">
+            <div className="space-y-2">
               <Skeleton className="h-2.5 w-24 bg-[#edf0f7]" />
               <Skeleton className="h-11 w-full rounded-xl bg-[#eef0f8]" />
             </div>
-            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:w-[430px] lg:shrink-0">
-              <div className="space-y-2">
-                <Skeleton className="h-2.5 w-16 bg-[#edf0f7]" />
-                <Skeleton className="h-11 w-full rounded-xl bg-[#eef0f8]" />
-              </div>
-              <div className="space-y-2">
-                <Skeleton className="h-2.5 w-14 bg-[#edf0f7]" />
-                <Skeleton className="h-11 w-full rounded-xl bg-[#eef0f8]" />
-              </div>
+            <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+              {Array.from({ length: 5 }).map((_, index) => (
+                <div key={index} className="space-y-2">
+                  <Skeleton className="h-2.5 w-16 bg-[#edf0f7]" />
+                  <Skeleton className="h-11 w-full rounded-xl bg-[#eef0f8]" />
+                </div>
+              ))}
             </div>
           </div>
         </CardContent>
