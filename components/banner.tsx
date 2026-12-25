@@ -1,4 +1,5 @@
 import Image from "next/image"
+import Link from "next/link"
 
 import { HeroSearch } from "@/components/hero-search"
 
@@ -107,7 +108,7 @@ export function Banner() {
 
           <h1
             id="hero-heading"
-            className="mt-[22px] text-[44px] leading-[0.96] font-extrabold tracking-[-0.025em] text-[#0f172a] sm:text-[52px] md:text-[56px] lg:text-[60px] lg:leading-[0.98] xl:text-[56px] min-[1320px]:text-[60px]!"
+            className="mt-[22px] text-[44px] leading-[0.96] font-extrabold tracking-[-0.025em] text-[#0f172a] min-[1320px]:text-[60px]! sm:text-[52px] md:text-[56px] lg:text-[60px] lg:leading-[0.98] xl:text-[56px]"
           >
             Discover Premium <span className="text-[#5b3df2]">Digital</span>
             <br className="hidden md:block" />{" "}
@@ -116,27 +117,26 @@ export function Banner() {
           </h1>
 
           <p className="mt-[28px] max-w-[720px] text-[18px] leading-[28px] tracking-[-0.002em] text-[#55617a]">
-            Website templates, UI kits, production source code, 3D graphics,
-            and e-books.{" "}
-            <br className="hidden lg:block" />
+            Website templates, UI kits, production source code, 3D graphics, and
+            e-books. <br className="hidden lg:block" />
             Secure checkout, instant downloads, and creator-friendly tools.
           </p>
 
           <HeroSearch />
 
           <div className="mt-[30px] flex flex-wrap items-center gap-[10px]">
-            <a
-              href="#explore"
+            <Link
+              href="/explore"
               className="inline-flex h-10 items-center justify-center rounded-[10px] bg-[#101828] px-[18px] text-[14px] font-bold tracking-[-0.005em] text-white shadow-[0_8px_16px_-9px_rgba(16,24,40,0.65),inset_0_1px_0_rgba(255,255,255,0.14)] transition-all duration-200 outline-none hover:-translate-y-0.5 hover:bg-[#1c293f] focus-visible:ring-3 focus-visible:ring-[#101828]/25 focus-visible:ring-offset-2 active:translate-y-0"
             >
               Explore Marketplace
-            </a>
-            <a
-              href="#sell"
+            </Link>
+            <Link
+              href="/become-seller"
               className="inline-flex h-10 items-center justify-center rounded-[10px] border border-[#d4dae6] bg-white/55 px-6 text-[14px] font-semibold tracking-[-0.005em] text-[#1d2939] backdrop-blur-sm transition-all duration-200 outline-none hover:-translate-y-0.5 hover:border-[#c3cbd9] hover:bg-white hover:text-[#0f172a] hover:shadow-[0_8px_18px_-12px_rgba(29,41,57,0.28)] focus-visible:ring-3 focus-visible:ring-[#5b3df2]/25 focus-visible:ring-offset-2 active:translate-y-0"
             >
               Start Selling (90% Payout)
-            </a>
+            </Link>
           </div>
         </div>
 

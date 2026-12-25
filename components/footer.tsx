@@ -16,14 +16,14 @@ const quickLinks: readonly FooterLink[] = [
   { label: "Home", href: "/" },
   { label: "Explore Products", href: "/explore" },
   { label: "Become a Seller", href: "/become-seller" },
-  { label: "My Profile", href: "/profile" },
+  { label: "About", href: "/about" },
 ]
 
 const legalLinks: readonly FooterLink[] = [
-  { label: "Privacy Policy", href: "#privacy" },
-  { label: "Terms & Conditions", href: "#terms" },
-  { label: "Commercial Licensing", href: "#licensing" },
-  { label: "Refund Policy", href: "#refund" },
+  { label: "Contact", href: "/contact" },
+  { label: "FAQ", href: "/faq" },
+  { label: "Privacy Policy", href: "/privacy" },
+  { label: "Terms & Conditions", href: "/terms" },
 ]
 
 const socialLinks: readonly SocialLink[] = [
@@ -93,9 +93,9 @@ function FooterNav({
       <ul className="mt-4 space-y-2.5 text-sm leading-5">
         {links.map((link) => (
           <li key={link.label}>
-            <a href={link.href} className={linkClassName}>
+            <Link href={link.href} className={linkClassName}>
               {link.label}
-            </a>
+            </Link>
           </li>
         ))}
       </ul>
@@ -112,9 +112,9 @@ export function Footer() {
           <div>
             <FooterBrand />
             <p className="mt-4 text-sm leading-relaxed text-slate-400">
-              The premier multi-vendor digital marketplace for creators. Buy
-              and sell website templates, UI kits, source code, illustrations,
-              and e-books securely.
+              The premier multi-vendor digital marketplace for creators. Buy and
+              sell website templates, UI kits, source code, illustrations, and
+              e-books securely.
             </p>
             <div className="mt-5 flex items-center gap-3">
               {socialLinks.map((social) => (
@@ -140,7 +140,7 @@ export function Footer() {
           </div>
 
           <FooterNav title="Quick Links" links={quickLinks} />
-          <FooterNav title="Legal & Policies" links={legalLinks} />
+          <FooterNav title="Help & Legal" links={legalLinks} />
 
           {/* Contact */}
           <div>
@@ -170,7 +170,9 @@ export function Footer() {
         <div className="mt-10 border-t border-slate-800 pt-6 pb-14">
           <div className="flex flex-col gap-2 text-xs leading-4 text-slate-500 md:flex-row md:items-center md:justify-between md:gap-6">
             <p>© 2026 PixelMart Inc. All rights reserved.</p>
-            <p>Built with Next.js App Router, Better Auth, Express &amp; MongoDB</p>
+            <p>
+              Built with Next.js App Router, Better Auth, Express &amp; MongoDB
+            </p>
           </div>
         </div>
       </div>

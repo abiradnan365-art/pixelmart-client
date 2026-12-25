@@ -3,14 +3,7 @@
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
-import {
-  LayoutDashboard,
-  LogOut,
-  Menu,
-  UserRound,
-  X,
-  Zap,
-} from "lucide-react"
+import { LayoutDashboard, LogOut, Menu, UserRound, X, Zap } from "lucide-react"
 
 import { authClient } from "@/lib/auth-client"
 import { cn } from "@/lib/utils"
@@ -24,6 +17,8 @@ const primaryLinks: readonly NavLink[] = [
   { label: "Home", href: "/" },
   { label: "Explore Products", href: "/explore" },
   { label: "Become a Seller", href: "/become-seller" },
+  { label: "About", href: "/about" },
+  { label: "Contact", href: "/contact" },
 ]
 
 function isPrimaryLinkActive(href: string, pathname: string) {
@@ -31,10 +26,7 @@ function isPrimaryLinkActive(href: string, pathname: string) {
   if (href === "/explore") {
     return pathname === "/explore" || pathname.startsWith("/products/")
   }
-  if (href === "/become-seller") {
-    return pathname === "/become-seller"
-  }
-  return false
+  return pathname === href
 }
 
 const accountRoles = {
@@ -83,7 +75,11 @@ function AuthActionsSkeleton({ mobile = false }: { mobile?: boolean }) {
   }
 
   return (
-    <div role="status" aria-label="Loading account" className="flex items-center gap-3">
+    <div
+      role="status"
+      aria-label="Loading account"
+      className="flex items-center gap-3"
+    >
       <span
         aria-hidden="true"
         className="h-9 w-[52px] animate-pulse rounded-full bg-[#edf0f7] motion-reduce:animate-none"
@@ -113,7 +109,9 @@ function DashboardButton({
       onClick={onClick}
       className={cn(
         "inline-flex shrink-0 items-center justify-center rounded-full bg-[#0d1526] font-bold tracking-[-0.01em] whitespace-nowrap text-white shadow-[0_10px_20px_-12px_rgba(13,21,38,0.75),inset_0_1px_0_rgba(255,255,255,0.12)] transition-all duration-200 outline-none hover:-translate-y-px hover:bg-[#18233a] focus-visible:ring-3 focus-visible:ring-[#5b3df2]/30 focus-visible:ring-offset-2 active:translate-y-0",
-        mobile ? "h-11 w-full text-[14px]" : "h-10 px-4 text-[12.5px] xl:px-5 xl:text-[13px]",
+        mobile
+          ? "h-11 w-full text-[14px]"
+          : "h-10 px-3.5 text-[12.5px] xl:px-5 xl:text-[13px]"
       )}
     >
       {config.label} Dashboard
@@ -137,7 +135,7 @@ function UserAvatar({
       aria-hidden="true"
       className={cn(
         "relative grid size-9 shrink-0 place-items-center overflow-hidden rounded-full bg-[#ebe7ff] text-[13px] font-extrabold text-[#5b3df2] ring-2 ring-[#eef1ff]",
-        className,
+        className
       )}
     >
       {initial}
@@ -185,7 +183,7 @@ function ProfileButton({
           : "border-[#e1e6f0]",
         mobile
           ? "h-12 w-full gap-3 py-1.5 pr-4 pl-1.5"
-          : "h-11 gap-2.5 py-1 pr-3.5 pl-1 xl:pr-4",
+          : "h-11 gap-2.5 py-1 pr-3.5 pl-1 xl:pr-4"
       )}
     >
       <UserAvatar image={user.image} name={displayName} />
@@ -195,7 +193,7 @@ function ProfileButton({
             "block max-w-full truncate font-bold tracking-[-0.01em] text-[#0f172a]",
             mobile
               ? "text-[14px]"
-              : "max-w-[86px] text-[13px] xl:max-w-[150px] xl:text-[13.5px]",
+              : "max-w-[64px] text-[13px] xl:max-w-[150px] xl:text-[13.5px]"
           )}
         >
           {displayName}
@@ -203,7 +201,7 @@ function ProfileButton({
         <span
           className={cn(
             "mt-0.5 block font-semibold text-[#5b3df2] capitalize",
-            mobile ? "text-[12px]" : "text-[11px] xl:text-[11.5px]",
+            mobile ? "text-[12px]" : "text-[11px] xl:text-[11.5px]"
           )}
         >
           {roleLabel}
@@ -240,7 +238,7 @@ function ProfileMenu({
         "rounded-2xl border border-[#e5e9f2] bg-white p-1.5 shadow-[0_22px_48px_-22px_rgba(15,23,42,0.3)]",
         mobile
           ? "mt-2 w-full"
-          : "absolute top-[calc(100%+9px)] right-0 z-50 w-60",
+          : "absolute top-[calc(100%+9px)] right-0 z-50 w-60"
       )}
     >
       <div className="px-3 py-2.5">
@@ -333,8 +331,8 @@ function AiFinderBadge({ className }: { className?: string }) {
   return (
     <span
       className={cn(
-        "inline-flex h-9 items-center gap-[5px] rounded-[11px] bg-[#f4f0ff] px-3 text-[13px] font-semibold tracking-[-0.005em] text-[#5b3df2] transition-colors duration-200 hover:bg-[#ece5ff]",
-        className,
+        "inline-flex h-9 items-center gap-[5px] rounded-[11px] bg-[#f4f0ff] px-2.5 text-[13px] font-semibold tracking-[-0.005em] text-[#5b3df2] transition-colors duration-200 hover:bg-[#ece5ff] xl:px-3",
+        className
       )}
     >
       <Zap
@@ -428,13 +426,13 @@ export function Navbar() {
 
   return (
     <header className="sticky top-0 z-50 h-16 w-full border-b border-[#edf0f7] bg-white/95 backdrop-blur-md">
-      <div className="relative mx-auto flex h-full w-full max-w-[1264px] items-center justify-between px-5 sm:px-8 lg:px-6">
+      <div className="relative mx-auto flex h-full w-full max-w-[1264px] items-center justify-between gap-2 px-5 sm:px-8 lg:gap-3 lg:px-6 xl:gap-4">
         <BrandMark />
 
         {/* Desktop navigation */}
         <nav
           aria-label="Primary"
-          className="absolute top-1/2 left-1/2 hidden -translate-x-1/2 -translate-y-1/2 items-center gap-2.5 lg:-ml-[76px] lg:flex xl:-ml-[28px]"
+          className="hidden min-w-0 flex-1 items-center justify-center gap-0.5 lg:flex xl:gap-1.5"
         >
           {primaryLinks.map((link) => {
             const active = isPrimaryLinkActive(link.href, pathname)
@@ -445,26 +443,26 @@ export function Navbar() {
                 href={link.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "inline-flex h-9 items-center rounded-[11px] px-3.5 text-[13.5px] tracking-[-0.005em] whitespace-nowrap transition-colors duration-200 outline-none focus-visible:ring-3 focus-visible:ring-[#5b3df2]/30",
+                  "inline-flex h-9 items-center rounded-[11px] px-2.5 text-[12.5px] tracking-[-0.005em] whitespace-nowrap transition-colors duration-200 outline-none focus-visible:ring-3 focus-visible:ring-[#5b3df2]/30 xl:px-3.5 xl:text-[13.5px]",
                   active
                     ? "bg-[#eef1ff] font-semibold text-[#5b3df2]"
-                    : "font-medium text-[#1c2638] hover:bg-[#f5f6fb] hover:text-[#0f172a]",
+                    : "font-medium text-[#1c2638] hover:bg-[#f5f6fb] hover:text-[#0f172a]"
                 )}
               >
                 {link.label}
               </Link>
             )
           })}
-          <a
+          <Link
             href="/ai-finder"
             className="rounded-[11px] outline-none focus-visible:ring-3 focus-visible:ring-[#5b3df2]/30"
           >
             <AiFinderBadge />
-          </a>
+          </Link>
         </nav>
 
         {/* Desktop account actions */}
-        <div className="hidden items-center lg:flex">
+        <div className="hidden shrink-0 items-center lg:flex">
           {isPending ? (
             <AuthActionsSkeleton />
           ) : user ? (
@@ -532,10 +530,10 @@ export function Navbar() {
         aria-hidden={!open}
         inert={!open}
         className={cn(
-          "absolute top-full right-0 left-0 overflow-hidden border-b border-[#edf0f7] bg-white transition-[max-height,opacity,box-shadow] duration-300 ease-out lg:hidden",
+          "absolute top-full right-0 left-0 border-b border-[#edf0f7] bg-white transition-[max-height,opacity,box-shadow] duration-300 ease-out lg:hidden",
           open
-            ? "max-h-[560px] opacity-100 shadow-[0_26px_44px_-26px_rgba(15,23,42,0.28)]"
-            : "pointer-events-none max-h-0 opacity-0",
+            ? "max-h-[calc(100svh-64px)] overflow-y-auto opacity-100 shadow-[0_26px_44px_-26px_rgba(15,23,42,0.28)]"
+            : "pointer-events-none max-h-0 overflow-hidden opacity-0"
         )}
       >
         <nav
@@ -555,20 +553,20 @@ export function Navbar() {
                   "flex h-11 items-center rounded-xl px-3.5 text-[15px] transition-colors",
                   active
                     ? "bg-[#eef1ff] font-semibold text-[#5b3df2]"
-                    : "font-medium text-[#1c2638] hover:bg-[#f5f6fb]",
+                    : "font-medium text-[#1c2638] hover:bg-[#f5f6fb]"
                 )}
               >
                 {link.label}
               </Link>
             )
           })}
-          <a
-            href="#ai-finder"
+          <Link
+            href="/ai-finder"
             onClick={closeMobileMenu}
             className="mt-1 flex rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-[#5b3df2]/30"
           >
             <AiFinderBadge className="h-11 w-full justify-start text-[15px]" />
-          </a>
+          </Link>
 
           <div className="my-3 h-px bg-[#edf0f7]" />
 
@@ -576,11 +574,7 @@ export function Navbar() {
             <AuthActionsSkeleton mobile />
           ) : user ? (
             <div className="flex flex-col gap-2.5">
-              <DashboardButton
-                role={role}
-                mobile
-                onClick={closeMobileMenu}
-              />
+              <DashboardButton role={role} mobile onClick={closeMobileMenu} />
               <div className="relative w-full" data-profile-menu>
                 <ProfileButton
                   user={user}
