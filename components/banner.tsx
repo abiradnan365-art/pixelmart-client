@@ -97,7 +97,7 @@ export function Banner() {
 
       <div className="relative mx-auto flex w-full max-w-[1332px] flex-1 flex-col px-5 pt-12 pb-16 sm:px-8 xl:grid xl:grid-cols-[minmax(0,1fr)_500px] xl:items-start xl:gap-x-14 xl:px-6 xl:pt-[56px]">
         {/* Copy + search */}
-        <div className="w-full max-w-[740px] xl:max-w-none">
+        <div className="animate-in fade-in slide-in-from-bottom-3 w-full max-w-[740px] duration-500 motion-reduce:animate-none xl:max-w-none">
           <p className="inline-flex h-[30px] items-center gap-2 rounded-full border border-[#e2e6f3] bg-white px-3 text-[12px] leading-none font-semibold tracking-[-0.002em] text-[#3f4a63] shadow-[0_2px_8px_rgba(31,41,90,0.04)]">
             <span
               aria-hidden="true"
@@ -144,7 +144,7 @@ export function Banner() {
         <div
           id="explore"
           aria-label="Featured digital asset categories"
-          className="mx-auto mt-14 w-full max-w-[500px] scroll-mt-28 xl:mt-[47px] xl:max-w-none"
+          className="animate-in fade-in slide-in-from-bottom-3 mx-auto mt-14 w-full max-w-[500px] scroll-mt-28 duration-700 motion-reduce:animate-none xl:mt-[47px] xl:max-w-none"
         >
           <div className="grid grid-cols-2 gap-x-3 sm:gap-x-4">
             <div className="flex flex-col gap-[15px]">

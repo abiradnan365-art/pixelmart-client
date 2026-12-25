@@ -2,23 +2,28 @@
 
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { useId, useState, type FormEvent, type ReactNode } from "react"
+import { useId, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react"
 import {
   ArrowLeft,
   ArrowRight,
   Eye,
   EyeOff,
   ImageIcon,
+  ImagePlus,
   LayoutDashboard,
+  Loader2,
   Lock,
   Mail,
   ShieldCheck,
   ShoppingBag,
+  Trash2,
   User,
   Wallet,
 } from "lucide-react"
 import { toast } from "sonner"
 
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
 import { authClient } from "@/lib/auth-client"
 import { cn } from "@/lib/utils"
 
@@ -150,6 +155,29 @@ function BrandMark() {
   )
 }
 
+function GoogleIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4.5">
+      <path
+        fill="#4285F4"
+        d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
+      />
+      <path
+        fill="#34A853"
+        d="M12 24c3.3 0 6.08-1.09 8.1-2.96l-3.88-3.05c-1.09.73-2.48 1.16-4.22 1.16-3.24 0-5.99-2.19-6.97-5.13H1.02v3.14C3.04 21.17 7.21 24 12 24Z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M5.03 14.02c-.25-.73-.39-1.51-.39-2.32s.14-1.59.39-2.32V6.24H1.02A11.98 11.98 0 0 0 0 11.7c0 1.94.46 3.77 1.02 5.46l4.01-3.14Z"
+      />
+      <path
+        fill="#EA4335"
+        d="M12 4.75c1.8 0 3.41.62 4.68 1.83l3.51-3.51C18.07 1.19 15.3 0 12 0 7.21 0 3.04 2.83 1.02 6.96l4.01 3.14c.98-2.94 3.73-5.35 6.97-5.35Z"
+      />
+    </svg>
+  )
+}
+
 function AuthTabs({ mode }: AuthFormProps) {
   const tabs = [
     { label: "Login", href: "/login", value: "login" },
@@ -184,20 +212,116 @@ function AuthTabs({ mode }: AuthFormProps) {
 export function AuthForm({ mode }: AuthFormProps) {
   const router = useRouter()
   const formId = useId()
+  const fileInputRef = useRef<HTMLInputElement>(null)
   const [showPassword, setShowPassword] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [isGoogleSubmitting, setIsGoogleSubmitting] = useState(false)
+  const [photoUrl, setPhotoUrl] = useState("")
+  const [isUploadingPhoto, setIsUploadingPhoto] = useState(false)
+  const [uploadError, setUploadError] = useState("")
+  const [previewFailed, setPreviewFailed] = useState(false)
   const [status, setStatus] = useState<{
     type: "success" | "error"
     message: string
   } | null>(null)
   const content = copy[mode]
 
+  const trimmedPhotoUrl = photoUrl.trim()
+  const isValidPhotoUrl = (() => {
+    if (!trimmedPhotoUrl) return false
+    try {
+      const parsed = new URL(trimmedPhotoUrl)
+      return parsed.protocol === "http:" || parsed.protocol === "https:"
+    } catch {
+      return false
+    }
+  })()
+  const canShowPhotoPreview = isValidPhotoUrl && !previewFailed
+
+  async function handlePhotoFileChange(event: ChangeEvent<HTMLInputElement>) {
+    const input = event.currentTarget
+    const file = input.files?.[0]
+    if (!file) return
+
+    setStatus(null)
+    setUploadError("")
+
+    const acceptedTypes = ["image/png", "image/jpeg", "image/webp", "image/gif"]
+    if (!acceptedTypes.includes(file.type)) {
+      const message = "Please choose a PNG, JPG, WebP, or GIF image."
+      setUploadError(message)
+      toast.error(message, { id: "auth-error" })
+      input.value = ""
+      return
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      const message = "Profile photo must be 5 MB or smaller."
+      setUploadError(message)
+      toast.error(message, { id: "auth-error" })
+      input.value = ""
+      return
+    }
+
+    const apiKey = process.env.NEXT_PUBLIC_IMGBB_API_KEY
+    if (!apiKey) {
+      const message =
+        "Image upload is not configured. Add NEXT_PUBLIC_IMGBB_API_KEY to client/.env, or paste an image URL below."
+      setUploadError(message)
+      toast.error(message, { id: "auth-error" })
+      input.value = ""
+      return
+    }
+
+    setIsUploadingPhoto(true)
+
+    try {
+      const body = new FormData()
+      body.append("image", file)
+
+      const response = await fetch(
+        `https://api.imgbb.com/1/upload?key=${encodeURIComponent(apiKey)}`,
+        {
+          method: "POST",
+          body,
+        },
+      )
+
+      const data = await response.json().catch(() => null)
+
+      if (!response.ok || !data?.success) {
+        throw new Error(
+          data?.error?.message || "Image upload failed. Please try again.",
+        )
+      }
+
+      const uploadedUrl = data?.data?.display_url || data?.data?.url
+      if (typeof uploadedUrl !== "string" || !uploadedUrl) {
+        throw new Error("imgbb did not return an image URL.")
+      }
+
+      setPhotoUrl(uploadedUrl)
+      setPreviewFailed(false)
+      toast.success("Profile photo uploaded.")
+    } catch (error) {
+      const errorMessage =
+        error instanceof Error
+          ? error.message
+          : "Image upload failed. Please try again."
+      setUploadError(errorMessage)
+      toast.error(errorMessage, { id: "auth-error" })
+      input.value = ""
+    } finally {
+      setIsUploadingPhoto(false)
+    }
+  }
+
   async function handleRegister(values: Record<string, FormDataEntryValue>) {
     const { error } = await authClient.signUp.email({
       name: String(values.name ?? "").trim(),
       email: String(values.email ?? "").trim(),
       password: String(values.password ?? ""),
-      image: String(values.photoUrl ?? "").trim() || undefined,
+      image: trimmedPhotoUrl,
     })
 
     if (error) {
@@ -226,6 +350,34 @@ export function AuthForm({ mode }: AuthFormProps) {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setStatus(null)
+
+    if (mode === "register") {
+      if (isUploadingPhoto) {
+        const message = "Please wait for your profile photo to finish uploading."
+        setStatus({ type: "error", message })
+        toast.error(message, { id: "auth-error" })
+        return
+      }
+
+      if (!trimmedPhotoUrl) {
+        const message =
+          "Profile photo is required. Upload an image or paste an image URL."
+        setUploadError(message)
+        setStatus({ type: "error", message })
+        toast.error(message, { id: "auth-error" })
+        return
+      }
+
+      if (!isValidPhotoUrl) {
+        const message =
+          "Enter a valid profile photo URL, including http:// or https://."
+        setUploadError(message)
+        setStatus({ type: "error", message })
+        toast.error(message, { id: "auth-error" })
+        return
+      }
+    }
+
     setIsSubmitting(true)
 
     const values = Object.fromEntries(
@@ -263,6 +415,35 @@ export function AuthForm({ mode }: AuthFormProps) {
       toast.error(errorMessage, { id: "auth-error" })
     } finally {
       setIsSubmitting(false)
+    }
+  }
+
+  async function handleGoogleSignIn() {
+    setStatus(null)
+    setIsGoogleSubmitting(true)
+
+    try {
+      const result = await authClient.signIn.social({
+        provider: "google",
+        callbackURL: "/",
+      })
+
+      if (result?.error) {
+        throw new Error(
+          result.error.message || "Google sign-in failed. Try again.",
+        )
+      }
+    } catch (error) {
+      const errorMessage =
+        error instanceof Error
+          ? error.message
+          : "Google sign-in failed. Try again."
+      setStatus({
+        type: "error",
+        message: errorMessage,
+      })
+      toast.error(errorMessage, { id: "auth-error" })
+      setIsGoogleSubmitting(false)
     }
   }
 
@@ -392,27 +573,152 @@ export function AuthForm({ mode }: AuthFormProps) {
                       }
                       icon={<User className="size-[17px]" strokeWidth={1.9} />}
                     />
-                    <FormField
-                      id={photoId}
-                      name="photoUrl"
-                      type="url"
-                      label="Photo URL"
-                      placeholder="https://example.com/your-photo.jpg"
-                      autoComplete="url"
-                      required
-                      onInvalid={(event) =>
-                        handleInvalid(
-                          event,
-                          event.currentTarget.validity.valueMissing
-                            ? "Please enter a profile photo URL."
-                            : "Enter a valid profile photo URL, including http:// or https://.",
-                        )
-                      }
-                      icon={
-                        <ImageIcon className="size-[17px]" strokeWidth={1.9} />
-                      }
-                      hint="Paste a hosted image URL for now. imgbb upload will be connected later."
-                    />
+                    <div className="space-y-2.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <label
+                          htmlFor={photoId}
+                          className="text-[13px] leading-5 font-semibold text-[#273044]"
+                        >
+                          Profile photo
+                        </label>
+                        <div className="flex items-center gap-1.5">
+                          <input
+                            ref={fileInputRef}
+                            type="file"
+                            accept="image/png,image/jpeg,image/webp,image/gif"
+                            onChange={handlePhotoFileChange}
+                            disabled={
+                              isUploadingPhoto ||
+                              isSubmitting ||
+                              isGoogleSubmitting
+                            }
+                            className="sr-only"
+                            aria-label="Upload profile photo"
+                          />
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            disabled={
+                              isUploadingPhoto ||
+                              isSubmitting ||
+                              isGoogleSubmitting
+                            }
+                            onClick={() => fileInputRef.current?.click()}
+                            className="h-8 gap-1.5 rounded-lg border-[#dfe4ef] bg-white px-2.5 text-[12px] font-semibold text-[#344054] hover:bg-[#f4f5fb]"
+                          >
+                            {isUploadingPhoto ? (
+                              <>
+                                <Loader2
+                                  aria-hidden="true"
+                                  className="size-3.5 animate-spin"
+                                />
+                                Uploading…
+                              </>
+                            ) : (
+                              <>
+                                <ImagePlus
+                                  aria-hidden="true"
+                                  className="size-3.5"
+                                />
+                                Upload photo
+                              </>
+                            )}
+                          </Button>
+                          {trimmedPhotoUrl ? (
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              disabled={
+                                isUploadingPhoto ||
+                                isSubmitting ||
+                                isGoogleSubmitting
+                              }
+                              onClick={() => {
+                                setPhotoUrl("")
+                                setPreviewFailed(false)
+                                setUploadError("")
+                                if (fileInputRef.current) {
+                                  fileInputRef.current.value = ""
+                                }
+                              }}
+                              className="h-8 gap-1 rounded-lg px-2 text-[12px] font-semibold text-[#667187] hover:bg-red-50 hover:text-red-600"
+                            >
+                              <Trash2 aria-hidden="true" className="size-3.5" />
+                              Remove
+                            </Button>
+                          ) : null}
+                        </div>
+                      </div>
+
+                      {canShowPhotoPreview ? (
+                        <div className="flex items-center gap-3 rounded-xl border border-[#dfe4ef] bg-[#fbfcff] p-2.5">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={trimmedPhotoUrl}
+                            alt="Profile photo preview"
+                            onError={() => setPreviewFailed(true)}
+                            className="size-11 shrink-0 rounded-full border border-[#e5e8f3] object-cover"
+                          />
+                          <div className="min-w-0 flex-1">
+                            <p className="text-[12.5px] font-semibold text-[#101828]">
+                              Photo ready
+                            </p>
+                            <p className="truncate text-[11.5px] text-[#7d8799]">
+                              {trimmedPhotoUrl}
+                            </p>
+                          </div>
+                        </div>
+                      ) : null}
+
+                      <div className="relative">
+                        <span
+                          aria-hidden="true"
+                          className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-[#8a94a8]"
+                        >
+                          <ImageIcon
+                            className="size-[17px]"
+                            strokeWidth={1.9}
+                          />
+                        </span>
+                        <Input
+                          id={photoId}
+                          name="photoUrl"
+                          type="url"
+                          value={photoUrl}
+                          onChange={(event) => {
+                            setPhotoUrl(event.target.value)
+                            setPreviewFailed(false)
+                            setUploadError("")
+                            setStatus(null)
+                          }}
+                          disabled={
+                            isUploadingPhoto ||
+                            isSubmitting ||
+                            isGoogleSubmitting
+                          }
+                          placeholder="or paste image URL (https://...)"
+                          autoComplete="url"
+                          aria-invalid={Boolean(uploadError)}
+                          className="h-12 w-full rounded-xl border border-[#dfe4ef] bg-[#fbfcff] pr-4 pl-11 text-sm font-normal text-[#101828] transition-[border-color,box-shadow,background-color] duration-200 outline-none placeholder:text-[#9aa3b5] hover:border-[#cfd6e5] focus-visible:border-[#b9aef8] focus-visible:bg-white focus-visible:ring-4 focus-visible:ring-[#5b3df2]/10"
+                        />
+                      </div>
+
+                      {uploadError ? (
+                        <p
+                          role="alert"
+                          className="text-[12px] font-medium text-[#b42318]"
+                        >
+                          {uploadError}
+                        </p>
+                      ) : (
+                        <p className="text-[11.5px] leading-4 text-[#7d8799]">
+                          Upload a PNG, JPG, WebP, or GIF (max 5 MB) or paste a
+                          hosted image URL.
+                        </p>
+                      )}
+                    </div>
                   </>
                 ) : null}
 
@@ -495,7 +801,9 @@ export function AuthForm({ mode }: AuthFormProps) {
 
                 <button
                   type="submit"
-                  disabled={isSubmitting}
+                  disabled={
+                    isSubmitting || isGoogleSubmitting || isUploadingPhoto
+                  }
                   className="group mt-1 inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#5b3df2] text-[14px] font-bold tracking-[-0.005em] text-white shadow-[0_10px_22px_-10px_rgba(91,61,242,0.85),inset_0_1px_0_rgba(255,255,255,0.18)] transition-all duration-200 outline-none hover:-translate-y-px hover:bg-[#4f32e9] focus-visible:ring-3 focus-visible:ring-[#5b3df2]/30 focus-visible:ring-offset-2 active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-70 disabled:hover:translate-y-0"
                 >
                   {isSubmitting
@@ -509,6 +817,39 @@ export function AuthForm({ mode }: AuthFormProps) {
                   />
                 </button>
               </form>
+
+              <div className="my-5 flex items-center gap-3">
+                <span className="h-px flex-1 bg-[#e5e8f3]" aria-hidden="true" />
+                <span className="text-[12px] font-medium text-[#7b8497] uppercase">
+                  or
+                </span>
+                <span className="h-px flex-1 bg-[#e5e8f3]" aria-hidden="true" />
+              </div>
+
+              <Button
+                type="button"
+                variant="outline"
+                disabled={
+                  isSubmitting || isGoogleSubmitting || isUploadingPhoto
+                }
+                onClick={handleGoogleSignIn}
+                className="h-12 w-full rounded-xl border-[#dfe4ef] bg-white text-[13.5px] font-semibold text-[#1d2939] shadow-[0_1px_2px_rgba(16,24,40,0.04)] transition-all duration-200 hover:border-[#cfd6e5] hover:bg-[#f8f9fd] hover:text-[#0f172a] focus-visible:ring-3 focus-visible:ring-[#5b3df2]/25"
+              >
+                {isGoogleSubmitting ? (
+                  <>
+                    <Loader2
+                      aria-hidden="true"
+                      className="size-4 animate-spin text-[#5b3df2]"
+                    />
+                    Redirecting to Google...
+                  </>
+                ) : (
+                  <>
+                    <GoogleIcon />
+                    Continue with Google
+                  </>
+                )}
+              </Button>
 
               {status ? (
                 <p
