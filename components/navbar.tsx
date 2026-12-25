@@ -4,6 +4,7 @@ import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
 import { LayoutDashboard, LogOut, Menu, UserRound, X, Zap } from "lucide-react"
+import { toast } from "sonner"
 
 import { authClient } from "@/lib/auth-client"
 import { cn } from "@/lib/utils"
@@ -411,13 +412,18 @@ export function Navbar() {
 
     try {
       const { error } = await authClient.signOut()
-      if (error) return
+      if (error) {
+        toast.error(error.message || "Could not log out. Please try again.")
+        return
+      }
 
+      toast.success("Logged out successfully.")
       setProfileOpen(false)
       setOpen(false)
       router.push("/")
       router.refresh()
     } catch {
+      toast.error("Could not log out. Please try again.")
       // Keep the account menu open so the user can retry.
     } finally {
       setIsSigningOut(false)

@@ -7,21 +7,17 @@ import {
   useContext,
   useEffect,
   useMemo,
-  useRef,
   useState,
   type ReactNode,
 } from "react"
-import { AlertCircle, CheckCircle2, Heart, X } from "lucide-react"
+import { toast } from "sonner"
 
 import { apiFetch } from "@/lib/api-fetch"
 import { authClient } from "@/lib/auth-client"
-import { cn } from "@/lib/utils"
 
 const API_BASE_URL = (
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"
 ).replace(/\/+$/, "")
-
-const NOTICE_DURATION_MS = 4000
 
 export type WishlistProduct = {
   _id?: string
@@ -35,11 +31,6 @@ export type WishlistProduct = {
 }
 
 type WishlistRole = "buyer" | "seller" | "admin"
-
-type WishlistNotice = {
-  type: "info" | "success" | "error"
-  message: string
-}
 
 type WishlistState = {
   email: string
@@ -105,8 +96,6 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
   })
   const [reloadKey, setReloadKey] = useState(0)
   const [pendingIds, setPendingIds] = useState<string[]>([])
-  const [notice, setNotice] = useState<WishlistNotice | null>(null)
-  const noticeTimerRef = useRef<number | null>(null)
 
   const hasWishlistForCurrentBuyer =
     isBuyer && wishlistState.email === buyerEmail
@@ -122,33 +111,6 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
   const isLoadingWishlist =
     isBuyer &&
     (!hasWishlistForCurrentBuyer || wishlistState.loading)
-
-  const dismissNotice = useCallback(() => {
-    if (noticeTimerRef.current !== null) {
-      window.clearTimeout(noticeTimerRef.current)
-      noticeTimerRef.current = null
-    }
-    setNotice(null)
-  }, [])
-
-  const showNotice = useCallback((nextNotice: WishlistNotice) => {
-    if (noticeTimerRef.current !== null) {
-      window.clearTimeout(noticeTimerRef.current)
-    }
-    setNotice(nextNotice)
-    noticeTimerRef.current = window.setTimeout(() => {
-      noticeTimerRef.current = null
-      setNotice(null)
-    }, NOTICE_DURATION_MS)
-  }, [])
-
-  useEffect(() => {
-    return () => {
-      if (noticeTimerRef.current !== null) {
-        window.clearTimeout(noticeTimerRef.current)
-      }
-    }
-  }, [])
 
   useEffect(() => {
     if (isSessionPending || !isBuyer || !buyerEmail) return
@@ -228,15 +190,19 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
       if (!productId || isSessionPending) return
 
       if (isGuest) {
+        toast.error(
+          "Please log in as a buyer to save products to your wishlist.",
+          { id: "wishlist-error" },
+        )
         router.push("/login")
         return
       }
 
       if (role === "seller" || role === "admin") {
-        showNotice({
-          type: "info",
-          message: `Wishlist is for buyers. ${role === "admin" ? "Admin" : "Seller"} accounts cannot save products.`,
-        })
+        toast.error(
+          `Wishlist is for buyers. ${role === "admin" ? "Admin" : "Seller"} accounts cannot save products.`,
+          { id: "wishlist-error" },
+        )
         return
       }
 
@@ -283,25 +249,18 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
               ),
         }))
 
-        if (payload.wishlisted) {
-          showNotice({
-            type: "success",
-            message: "Saved to your wishlist.",
-          })
-        } else {
-          showNotice({
-            type: "success",
-            message: "Removed from your wishlist.",
-          })
-        }
+        toast.success(
+          payload.wishlisted
+            ? "Saved to your wishlist."
+            : "Removed from your wishlist.",
+        )
       } catch (toggleError) {
-        showNotice({
-          type: "error",
-          message:
-            toggleError instanceof Error
-              ? toggleError.message
-              : "Could not update your wishlist. Please try again.",
-        })
+        toast.error(
+          toggleError instanceof Error
+            ? toggleError.message
+            : "Could not update your wishlist. Please try again.",
+          { id: "wishlist-error" },
+        )
       } finally {
         setPendingIds((current) =>
           current.filter((id) => id !== productId),
@@ -316,7 +275,6 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
       pendingIds,
       role,
       router,
-      showNotice,
     ],
   )
 
@@ -350,48 +308,6 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
   return (
     <WishlistContext.Provider value={value}>
       {children}
-
-      {notice ? (
-        <div className="pointer-events-none fixed inset-x-0 bottom-6 z-[120] flex justify-center px-4">
-          <div
-            role={notice.type === "error" ? "alert" : "status"}
-            className={cn(
-              "pointer-events-auto flex max-w-md items-start gap-2.5 rounded-2xl border bg-white px-4 py-3 text-[13px] leading-5 font-semibold shadow-[0_18px_42px_-18px_rgba(15,23,42,0.45)]",
-              notice.type === "success"
-                ? "border-emerald-200 text-emerald-800"
-                : notice.type === "error"
-                  ? "border-red-200 text-red-700"
-                  : "border-[#e3dcff] text-[#3b2db3]",
-            )}
-          >
-            {notice.type === "success" ? (
-              <CheckCircle2
-                aria-hidden="true"
-                className="mt-0.5 size-4 shrink-0"
-              />
-            ) : notice.type === "error" ? (
-              <AlertCircle
-                aria-hidden="true"
-                className="mt-0.5 size-4 shrink-0"
-              />
-            ) : (
-              <Heart
-                aria-hidden="true"
-                className="mt-0.5 size-4 shrink-0 fill-current text-rose-500"
-              />
-            )}
-            <span className="min-w-0 flex-1">{notice.message}</span>
-            <button
-              type="button"
-              aria-label="Dismiss notification"
-              onClick={dismissNotice}
-              className="-mr-1 rounded-md p-0.5 opacity-70 transition-opacity outline-none hover:opacity-100 focus-visible:ring-2 focus-visible:ring-current/30"
-            >
-              <X aria-hidden="true" className="size-3.5" />
-            </button>
-          </div>
-        </div>
-      ) : null}
     </WishlistContext.Provider>
   )
 }

@@ -17,6 +17,7 @@ import {
   User,
   Wallet,
 } from "lucide-react"
+import { toast } from "sonner"
 
 import { authClient } from "@/lib/auth-client"
 import { cn } from "@/lib/utils"
@@ -216,6 +217,12 @@ export function AuthForm({ mode }: AuthFormProps) {
     }
   }
 
+  function handleInvalid(event: FormEvent<HTMLInputElement>, message: string) {
+    event.preventDefault()
+    setStatus({ type: "error", message })
+    toast.error(message, { id: "auth-error" })
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setStatus(null)
@@ -232,24 +239,28 @@ export function AuthForm({ mode }: AuthFormProps) {
         await handleLogin(values)
       }
 
+      const successMessage =
+        mode === "register"
+          ? "Account created. Redirecting to homepage..."
+          : "Login successful. Redirecting to homepage..."
       setStatus({
         type: "success",
-        message:
-          mode === "register"
-            ? "Account created. Redirecting to homepage..."
-            : "Login successful. Redirecting to homepage...",
+        message: successMessage,
       })
+      toast.success(successMessage)
 
       router.push("/")
       router.refresh()
     } catch (error) {
+      const errorMessage =
+        error instanceof Error
+          ? error.message
+          : "Something went wrong. Try again."
       setStatus({
         type: "error",
-        message:
-          error instanceof Error
-            ? error.message
-            : "Something went wrong. Try again.",
+        message: errorMessage,
       })
+      toast.error(errorMessage, { id: "auth-error" })
     } finally {
       setIsSubmitting(false)
     }
@@ -376,6 +387,9 @@ export function AuthForm({ mode }: AuthFormProps) {
                       placeholder="Your full name"
                       autoComplete="name"
                       required
+                      onInvalid={(event) =>
+                        handleInvalid(event, "Please enter your full name.")
+                      }
                       icon={<User className="size-[17px]" strokeWidth={1.9} />}
                     />
                     <FormField
@@ -386,6 +400,14 @@ export function AuthForm({ mode }: AuthFormProps) {
                       placeholder="https://example.com/your-photo.jpg"
                       autoComplete="url"
                       required
+                      onInvalid={(event) =>
+                        handleInvalid(
+                          event,
+                          event.currentTarget.validity.valueMissing
+                            ? "Please enter a profile photo URL."
+                            : "Enter a valid profile photo URL, including http:// or https://.",
+                        )
+                      }
                       icon={
                         <ImageIcon className="size-[17px]" strokeWidth={1.9} />
                       }
@@ -402,6 +424,14 @@ export function AuthForm({ mode }: AuthFormProps) {
                   placeholder="you@example.com"
                   autoComplete="email"
                   required
+                  onInvalid={(event) =>
+                    handleInvalid(
+                      event,
+                      event.currentTarget.validity.valueMissing
+                        ? "Please enter your email address."
+                        : "Enter a valid email address, such as you@example.com.",
+                    )
+                  }
                   icon={<Mail className="size-[17px]" strokeWidth={1.9} />}
                 />
 
@@ -418,6 +448,16 @@ export function AuthForm({ mode }: AuthFormProps) {
                   }
                   required
                   minLength={6}
+                  onInvalid={(event) =>
+                    handleInvalid(
+                      event,
+                      mode === "register"
+                        ? "Use at least 6 characters, including uppercase and lowercase letters."
+                        : event.currentTarget.validity.valueMissing
+                          ? "Please enter your password."
+                          : "Password must be at least 6 characters.",
+                    )
+                  }
                   pattern={
                     mode === "register"
                       ? "(?=.*[a-z])(?=.*[A-Z]).{6,}"

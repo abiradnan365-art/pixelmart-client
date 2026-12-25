@@ -244,16 +244,20 @@ export function EditProductForm({ productId }: { productId: string }) {
     clearFieldError("image")
 
     if (!file.type.startsWith("image/")) {
-      setUploadError("Please choose a valid image file (PNG, JPG, WebP, GIF).")
+      const message =
+        "Please choose a valid image file (PNG, JPG, WebP, GIF)."
+      setUploadError(message)
+      toast.error(message)
       input.value = ""
       return
     }
 
     const apiKey = process.env.NEXT_PUBLIC_IMGBB_API_KEY
     if (!apiKey) {
-      setUploadError(
-        "Image upload is not configured. Add NEXT_PUBLIC_IMGBB_API_KEY to client/.env, or paste an image URL.",
-      )
+      const message =
+        "Image upload is not configured. Add NEXT_PUBLIC_IMGBB_API_KEY to client/.env, or paste an image URL."
+      setUploadError(message)
+      toast.error(message)
       input.value = ""
       return
     }
@@ -288,11 +292,12 @@ export function EditProductForm({ productId }: { productId: string }) {
       setPreviewFailed(false)
       toast.success("Thumbnail uploaded to imgbb.")
     } catch (err) {
-      setUploadError(
+      const message =
         err instanceof Error
           ? err.message
-          : "Image upload failed. Please try again.",
-      )
+          : "Image upload failed. Please try again."
+      setUploadError(message)
+      toast.error(message)
     } finally {
       setIsUploading(false)
       input.value = ""
@@ -326,7 +331,10 @@ export function EditProductForm({ productId }: { productId: string }) {
     event.preventDefault()
     if (isSubmitting || isUploading || !email) return
 
-    if (!validate()) return
+    if (!validate()) {
+      toast.error("Please fix the highlighted fields before submitting.")
+      return
+    }
 
     setIsSubmitting(true)
 

@@ -291,13 +291,17 @@ export function BuyerReviewsList() {
     if (!editingReview || !buyerEmail || isUpdating) return
 
     if (!Number.isInteger(editRating) || editRating < 1 || editRating > 5) {
-      setEditError("Please select a star rating from 1 to 5.")
+      const message = "Please select a star rating from 1 to 5."
+      setEditError(message)
+      toast.error(message)
       return
     }
 
     const trimmedComment = editComment.trim()
     if (!trimmedComment) {
-      setEditError("Please write a short comment about your review.")
+      const message = "Please write a short comment about your review."
+      setEditError(message)
+      toast.error(message)
       return
     }
 

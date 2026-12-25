@@ -167,7 +167,10 @@ export function AddProductForm() {
     setFormError("")
 
     if (!file.type.startsWith("image/")) {
-      setUploadError("Please choose an image file (PNG, JPG, WebP, or GIF).")
+      const message =
+        "Please choose an image file (PNG, JPG, WebP, or GIF)."
+      setUploadError(message)
+      toast.error(message)
       setImageUrl("")
       setPreviewUrl("")
       setFileName("")
@@ -184,9 +187,10 @@ export function AddProductForm() {
     const apiKey = process.env.NEXT_PUBLIC_IMGBB_API_KEY
 
     if (!apiKey) {
-      setUploadError(
-        "Image upload is not configured. Add NEXT_PUBLIC_IMGBB_API_KEY to client/.env.",
-      )
+      const message =
+        "Image upload is not configured. Add NEXT_PUBLIC_IMGBB_API_KEY to client/.env."
+      setUploadError(message)
+      toast.error(message)
       input.value = ""
       return
     }
@@ -219,13 +223,15 @@ export function AddProductForm() {
       }
 
       setImageUrl(uploadedUrl)
+      toast.success("Thumbnail uploaded to imgbb.")
     } catch (error) {
-      setImageUrl("")
-      setUploadError(
+      const message =
         error instanceof Error
           ? error.message
-          : "Image upload failed. Please try again.",
-      )
+          : "Image upload failed. Please try again."
+      setImageUrl("")
+      setUploadError(message)
+      toast.error(message)
       input.value = ""
     } finally {
       setIsUploading(false)
@@ -303,19 +309,25 @@ export function AddProductForm() {
     }
 
     if (isPending) {
-      setFormError("Checking your session. Please try again in a moment.")
+      const message = "Checking your session. Please try again in a moment."
+      setFormError(message)
+      toast.error(message)
       return
     }
 
     const user = session?.user
 
     if (!user) {
-      setFormError("Your session has expired. Please log in again.")
+      const message = "Your session has expired. Please log in again."
+      setFormError(message)
+      toast.error(message)
       return
     }
 
     if (user.role !== "seller") {
-      setFormError("Only seller accounts can add products.")
+      const message = "Only seller accounts can add products."
+      setFormError(message)
+      toast.error(message)
       return
     }
 

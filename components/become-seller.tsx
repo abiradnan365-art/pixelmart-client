@@ -17,6 +17,7 @@ import {
   Wallet,
   XCircle,
 } from "lucide-react"
+import { toast } from "sonner"
 
 import { apiFetch } from "@/lib/api-fetch"
 import { authClient } from "@/lib/auth-client"
@@ -263,7 +264,12 @@ export function BecomeSeller() {
     setFormError("")
     setSuccessMessage("")
 
-    if (Object.keys(nextErrors).length > 0) return
+    if (Object.keys(nextErrors).length > 0) {
+      const message = "Please fix the highlighted fields before submitting."
+      setFormError(message)
+      toast.error(message)
+      return
+    }
 
     setIsSubmitting(true)
 
@@ -283,26 +289,29 @@ export function BecomeSeller() {
         | null
 
       if (!response.ok || !payload) {
-        throw new Error(
-          payload?.message ||
-            "Could not submit your application. Please try again.",
-        )
+        const fallbackMessage =
+          response.status === 409
+            ? "You already have a pending or approved seller application."
+            : "Could not submit your application. Please try again."
+        throw new Error(payload?.message || fallbackMessage)
       }
 
+      const successMessage =
+        "Your seller application was submitted and is awaiting admin review."
       setApplication(payload)
-      setSuccessMessage(
-        "Your seller application was submitted and is awaiting admin review.",
-      )
+      setSuccessMessage(successMessage)
+      toast.success(successMessage)
       setShopName("")
       setDescription("")
       setPortfolioUrl("")
       setFormErrors({})
     } catch (submitError) {
-      setFormError(
+      const errorMessage =
         submitError instanceof Error
           ? submitError.message
-          : "Could not submit your application. Please try again.",
-      )
+          : "Could not submit your application. Please try again."
+      setFormError(errorMessage)
+      toast.error(errorMessage)
     } finally {
       setIsSubmitting(false)
     }

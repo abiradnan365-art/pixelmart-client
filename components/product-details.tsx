@@ -17,6 +17,7 @@ import {
   Star,
   Tag,
 } from "lucide-react"
+import { toast } from "sonner"
 
 import { apiFetch } from "@/lib/api-fetch"
 import { authClient } from "@/lib/auth-client"
@@ -340,6 +341,14 @@ function ProductDetailsContent({
   const [imageFailed, setImageFailed] = useState(false)
 
   useEffect(() => {
+    if (!initialCanceled) return
+    toast.error(
+      "Checkout was canceled. You can try again whenever you're ready.",
+      { id: "payment-canceled" },
+    )
+  }, [initialCanceled])
+
+  useEffect(() => {
     const controller = new AbortController()
     let active = true
 
@@ -520,6 +529,9 @@ function ProductDetailsContent({
     if (isSessionPending || isCheckingOut) return
 
     if (isGuest) {
+      toast.error("Please log in as a buyer to purchase this product.", {
+        id: "checkout-error",
+      })
       router.push("/login")
       return
     }
@@ -553,11 +565,12 @@ function ProductDetailsContent({
 
       window.location.href = payload.url
     } catch (err) {
-      setCheckoutError(
+      const errorMessage =
         err instanceof Error
           ? err.message
-          : "Something went wrong while starting checkout.",
-      )
+          : "Something went wrong while starting checkout."
+      setCheckoutError(errorMessage)
+      toast.error(errorMessage, { id: "checkout-error" })
       setIsCheckingOut(false)
     }
   }

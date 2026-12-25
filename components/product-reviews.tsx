@@ -13,6 +13,7 @@ import {
   Send,
   Star,
 } from "lucide-react"
+import { toast } from "sonner"
 
 import { apiFetch } from "@/lib/api-fetch"
 import { cn } from "@/lib/utils"
@@ -244,13 +245,17 @@ export function ProductReviews({
     if (isSubmitting || !isBuyer || !buyerEmail || !hasPurchased) return
 
     if (selectedRating < 1 || selectedRating > 5) {
-      setFormError("Please select a star rating from 1 to 5.")
+      const message = "Please select a star rating from 1 to 5."
+      setFormError(message)
+      toast.error(message)
       return
     }
 
     const trimmedComment = comment.trim()
     if (!trimmedComment) {
-      setFormError("Please write a short comment about the product.")
+      const message = "Please write a short comment about the product."
+      setFormError(message)
+      toast.error(message)
       return
     }
 
@@ -302,6 +307,10 @@ export function ProductReviews({
       setSelectedRating(0)
       setHoverRating(0)
       setComment("")
+      toast.success("Review submitted successfully.", {
+        description:
+          "Your rating and comment are now live on this product page.",
+      })
 
       if (
         typeof payload.productRating === "number" &&
@@ -310,11 +319,12 @@ export function ProductReviews({
         onRatingUpdate(payload.productRating, payload.productReviewCount)
       }
     } catch (submitError) {
-      setFormError(
+      const errorMessage =
         submitError instanceof Error
           ? submitError.message
-          : "Could not submit your review. Please try again.",
-      )
+          : "Could not submit your review. Please try again."
+      setFormError(errorMessage)
+      toast.error(errorMessage)
     } finally {
       setIsSubmitting(false)
     }

@@ -12,6 +12,7 @@ import {
   Loader2,
   ShoppingBag,
 } from "lucide-react"
+import { toast } from "sonner"
 
 import { Card, CardContent } from "@/components/ui/card"
 
@@ -47,6 +48,11 @@ function PaymentSuccessContent() {
   )
 
   useEffect(() => {
+    if (!error) return
+    toast.error(error, { id: "payment-error" })
+  }, [error])
+
+  useEffect(() => {
     if (!sessionId) return
 
     const controller = new AbortController()
@@ -76,6 +82,13 @@ function PaymentSuccessContent() {
 
         if (!active) return
         setOrder(payload)
+        const productLabel = payload.productTitle?.trim()
+        toast.success(
+          productLabel
+            ? `Payment successful. "${productLabel}" is ready to download.`
+            : "Payment successful. Your download is ready.",
+          { id: "payment-success" },
+        )
       } catch (err) {
         if (!active || controller.signal.aborted) return
         setOrder(null)

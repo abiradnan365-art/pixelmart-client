@@ -162,22 +162,27 @@ function ProfileFormEditor({
     setFieldErrors((current) => ({ ...current, image: undefined }))
 
     if (!ACCEPTED_IMAGE_TYPES.includes(file.type)) {
-      setUploadError("Please choose a PNG, JPG, WebP, or GIF image.")
+      const message = "Please choose a PNG, JPG, WebP, or GIF image."
+      setUploadError(message)
+      toast.error(message)
       input.value = ""
       return
     }
 
     if (file.size > MAX_IMAGE_SIZE_BYTES) {
-      setUploadError("Profile image must be 5 MB or smaller.")
+      const message = "Profile image must be 5 MB or smaller."
+      setUploadError(message)
+      toast.error(message)
       input.value = ""
       return
     }
 
     const apiKey = process.env.NEXT_PUBLIC_IMGBB_API_KEY
     if (!apiKey) {
-      setUploadError(
-        "Image upload is not configured. Add NEXT_PUBLIC_IMGBB_API_KEY to client/.env, or paste an image URL below.",
-      )
+      const message =
+        "Image upload is not configured. Add NEXT_PUBLIC_IMGBB_API_KEY to client/.env, or paste an image URL below."
+      setUploadError(message)
+      toast.error(message)
       input.value = ""
       return
     }
@@ -251,7 +256,10 @@ function ProfileFormEditor({
     setFeedback(null)
     setUploadError("")
 
-    if (!validate()) return
+    if (!validate()) {
+      toast.error("Please fix the highlighted fields before saving.")
+      return
+    }
 
     setIsSaving(true)
 
