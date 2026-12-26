@@ -97,7 +97,7 @@ export default function AiFinderPage() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-5xl px-4 py-10">
+    <main className="mx-auto w-full max-w-5xl bg-background px-4 py-10 text-foreground">
       <div className="mb-8 text-center">
         <h1 className="text-3xl font-bold">AI Product Finder</h1>
         <p className="mt-2 text-muted-foreground">
@@ -119,7 +119,7 @@ export default function AiFinderPage() {
         ))}
       </div>
 
-      <Card>
+      <Card className="bg-card text-card-foreground">
         <CardContent className="space-y-5 p-5">
           {messages.map((message, index) => (
             <div key={index}>
@@ -127,7 +127,7 @@ export default function AiFinderPage() {
                 className={
                   message.role === "user"
                     ? "ml-auto w-fit max-w-[85%] rounded-2xl bg-primary px-4 py-3 text-primary-foreground"
-                    : "mr-auto w-fit max-w-[85%] rounded-2xl bg-muted px-4 py-3"
+                    : "mr-auto w-fit max-w-[85%] rounded-2xl bg-muted px-4 py-3 text-foreground"
                 }
               >
                 {message.text}
@@ -136,7 +136,7 @@ export default function AiFinderPage() {
               {message.products && message.products.length > 0 && (
                 <div className="mt-4 grid gap-4 sm:grid-cols-2">
                   {message.products.map((product) => (
-                    <Card key={product.id} className="overflow-hidden">
+                    <Card key={product.id} className="overflow-hidden bg-card text-card-foreground">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={product.image}
