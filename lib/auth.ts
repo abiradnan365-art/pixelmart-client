@@ -3,7 +3,41 @@ import { mongodbAdapter } from "@better-auth/mongo-adapter";
 import { jwt } from "better-auth/plugins";
 import { MongoClient } from "mongodb";
 
-const client = new MongoClient(process.env.BETTER_AUTH_URI as string);
+const globalForMongo = globalThis as typeof globalThis & {
+    __pixelmartMongoClient?: MongoClient;
+    __pixelmartMongoConnectPromise?: Promise<MongoClient>;
+};
+
+function getMongoClient(): MongoClient {
+    if (!globalForMongo.__pixelmartMongoClient) {
+        globalForMongo.__pixelmartMongoClient = new MongoClient(
+            process.env.BETTER_AUTH_URI as string
+        );
+    }
+
+    return globalForMongo.__pixelmartMongoClient;
+}
+
+function getMongoConnection(): Promise<MongoClient> {
+    if (!globalForMongo.__pixelmartMongoConnectPromise) {
+        const client = getMongoClient();
+
+        globalForMongo.__pixelmartMongoConnectPromise = client
+            .connect()
+            .catch((error: unknown) => {
+                globalForMongo.__pixelmartMongoConnectPromise = undefined;
+                throw error;
+            });
+    }
+
+    return globalForMongo.__pixelmartMongoConnectPromise;
+}
+
+export async function ensureAuthMongoConnection(): Promise<MongoClient> {
+    return getMongoConnection();
+}
+
+const client = getMongoClient();
 const db = client.db("pixelmartdb");
 const authBaseUrl = (
     process.env.BETTER_AUTH_URL || "http://localhost:3000"
