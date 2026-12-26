@@ -2,7 +2,7 @@
 
 Frontend web application for **PixelMart**, a multi-vendor digital-products marketplace where sellers list downloadable digital assets (UI Kits, Templates, Graphics, E-books, and Source Code), buyers browse, purchase, download, and review products, and admins moderate users, seller applications, products, orders, payments, and reviews.
 
-**Live Demo:** `https://your-pixelmart-client-url.vercel.app` *(placeholder — replace with deployed URL)*
+**Live Demo:** https://pixelmart-phi.vercel.app
 
 ---
 
