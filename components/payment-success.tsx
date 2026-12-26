@@ -14,6 +14,7 @@ import {
 } from "lucide-react"
 import { toast } from "sonner"
 
+import { apiFetch } from "@/lib/api-fetch"
 import { Card, CardContent } from "@/components/ui/card"
 
 const API_BASE_URL = (
@@ -63,7 +64,7 @@ function PaymentSuccessContent() {
       setError("")
 
       try {
-        const response = await fetch(`${API_BASE_URL}/api/checkout/verify`, {
+        const response = await apiFetch(`${API_BASE_URL}/api/checkout/verify`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ sessionId }),
